@@ -1,6 +1,29 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
+import {
+  DeathCause,
+  DeathOutcome,
+  DIET_WINDOW_END_DAY,
+  DietHistory,
+  emptyDietHistory,
+  EvolutionStage,
+  FOOD_CATEGORY,
+  FoodCategory,
+  getCareOutcome,
+  getDaysAlive,
+  getSpeciesFromDiet,
+  getStageForAge,
+  isMaxAge,
+  Species,
+} from "@/lib/evolution"
+import {
+  getRandomRpsMove,
+  getRpsOutcome,
+  RPS_STAT_EFFECTS,
+  type RpsMove,
+  type RpsRoundResult,
+} from "@/lib/rps"
 import { SpriteState } from "@/components/pixel-screen"
 
 interface PetState {
@@ -30,6 +53,14 @@ interface PetState {
   isBedtime: boolean
   isSoundEnabled: boolean
   petState: SpriteState
+  species: Species | null
+  stage: EvolutionStage
+  dietHistory: DietHistory
+  firstFoodCategory: FoodCategory | null
+  deathCause: DeathCause | null
+  deathOutcome: DeathOutcome | null
+  diedAt: Date | null
+  afterlifeDays: number
   feedHamburger: () => void
   feedApple: () => void
   feedIceCream: () => void
@@ -38,10 +69,14 @@ interface PetState {
   feedChickenLeg: () => void
   feedWater: () => void
   play: () => void
+  playRps: (humanMove: RpsMove) => RpsRoundResult
   rest: () => void
   giveMedicine: () => void
   decreaseStats: () => void
   gainExperience: (amount: number) => void
+  recordFood: (category: FoodCategory) => void
+  syncEvolution: () => void
+  markBorn: () => void
   reset: () => void
   setName: (name: string) => void
   toggleAirConditioner: () => void
@@ -86,11 +121,20 @@ const usePetStore = create<PetState>()(
       isBedtime: false,
       isSoundEnabled: true,
       petState: "egg",
+      species: null,
+      stage: "egg",
+      dietHistory: emptyDietHistory(),
+      firstFoodCategory: null,
+      deathCause: null,
+      deathOutcome: null,
+      diedAt: null,
+      afterlifeDays: 0,
 
       feedHamburger: () =>
         set((state) => {
           if (state.isSick) return state
           state.gainExperience(5)
+          state.recordFood(FOOD_CATEGORY.hamburger)
           return {
             hunger: Math.max(0, state.hunger - 12.5),
             weight: state.weight + 0.1,
@@ -101,6 +145,7 @@ const usePetStore = create<PetState>()(
         set((state) => {
           if (state.isSick) return state
           state.gainExperience(2)
+          state.recordFood(FOOD_CATEGORY.apple)
           return {
             hunger: Math.max(0, state.hunger - 5),
           }
@@ -110,6 +155,7 @@ const usePetStore = create<PetState>()(
         set((state) => {
           if (state.isSick) return state
           state.gainExperience(5)
+          state.recordFood(FOOD_CATEGORY.iceCream)
           return {
             happiness: Math.min(100, state.happiness + 20),
             weight: state.weight + 0.2,
@@ -120,6 +166,7 @@ const usePetStore = create<PetState>()(
         set((state) => {
           if (state.isSick) return state
           state.gainExperience(2)
+          state.recordFood(FOOD_CATEGORY.carrot)
           return {
             hunger: Math.max(0, state.hunger - 5),
           }
@@ -129,6 +176,7 @@ const usePetStore = create<PetState>()(
         set((state) => {
           if (state.isSick) return state
           state.gainExperience(2)
+          state.recordFood(FOOD_CATEGORY.noodle)
           return {
             hunger: Math.max(0, state.hunger - 10),
             weight: state.weight + 0.1,
@@ -139,6 +187,7 @@ const usePetStore = create<PetState>()(
         set((state) => {
           if (state.isSick) return state
           state.gainExperience(5)
+          state.recordFood(FOOD_CATEGORY.chickenLeg)
           return {
             hunger: Math.max(0, state.hunger - 15),
             weight: state.weight + 0.2,
@@ -149,6 +198,7 @@ const usePetStore = create<PetState>()(
         set((state) => {
           if (state.isSick) return state
           state.gainExperience(2)
+          state.recordFood(FOOD_CATEGORY.water)
           return {
             thirst: Math.max(0, state.thirst - 20),
           }
@@ -170,6 +220,23 @@ const usePetStore = create<PetState>()(
             playCount: newPlayCount,
           }
         }),
+
+      playRps: (humanMove) => {
+        const dinoMove = getRandomRpsMove()
+        const outcome = getRpsOutcome(dinoMove, humanMove)
+        const effects = RPS_STAT_EFFECTS[outcome]
+
+        set((state) => {
+          if (state.isDead) return state
+          state.gainExperience(effects.experience)
+          return {
+            happiness: Math.min(100, Math.max(0, state.happiness + effects.happiness)),
+            energy: Math.min(100, Math.max(0, state.energy + effects.energy)),
+          }
+        })
+
+        return { humanMove, dinoMove, outcome }
+      },
 
       rest: () =>
         set((state) => {
@@ -260,13 +327,24 @@ const usePetStore = create<PetState>()(
               )
             : state.age
 
+          const dies = newHealth === 0 && !state.isDead
+
           return {
             hunger: Math.min(Math.max(state.hunger + hungerCost, 0), 100),
             happiness: Math.min(Math.max(state.happiness - happinessCost, 0), 100),
             energy: Math.min(Math.max(state.energy - energyCost, 0), 100),
             thirst: Math.min(Math.max(state.thirst + thirstCost, 0), 100),
             health: newHealth,
-            isDead: newHealth === 0,
+            isDead: state.isDead || newHealth === 0,
+            deathCause: dies ? "neglect" : state.deathCause,
+            deathOutcome: dies
+              ? getCareOutcome({
+                  discipline: state.discipline,
+                  happiness: state.happiness,
+                  health: newHealth,
+                })
+              : state.deathOutcome,
+            diedAt: dies ? new Date() : state.diedAt,
             isSick: state.isSick || shouldGetSick,
             sickSince:
               state.isSick || shouldGetSick
@@ -290,6 +368,82 @@ const usePetStore = create<PetState>()(
           return { experience: newExperience }
         }),
 
+      recordFood: (category) =>
+        set((state) => {
+          if (state.species) return state
+          const birthDate = state.birthDate ?? null
+          const daysAlive = getDaysAlive(birthDate)
+          if (birthDate && daysAlive > DIET_WINDOW_END_DAY) return state
+          const baseDiet = state.dietHistory ?? emptyDietHistory()
+          const dietHistory: DietHistory = {
+            ...emptyDietHistory(),
+            ...baseDiet,
+            [category]: (baseDiet[category] ?? 0) + 1,
+          }
+          const firstFoodCategory =
+            state.firstFoodCategory ?? (category === "neutral" ? null : category)
+          return { dietHistory, firstFoodCategory }
+        }),
+
+      markBorn: () =>
+        set((state) => {
+          if (state.birthDate) return {}
+          return { birthDate: new Date(), age: 0, stage: "baby_1" }
+        }),
+
+      syncEvolution: () =>
+        set((state) => {
+          if (state.isDead) {
+            const afterlifeDays = state.diedAt
+              ? getDaysAlive(state.diedAt)
+              : state.afterlifeDays
+            if (afterlifeDays === state.afterlifeDays) return {}
+            return { afterlifeDays }
+          }
+
+          const birthDate =
+            state.birthDate instanceof Date
+              ? state.birthDate
+              : state.birthDate
+                ? new Date(state.birthDate)
+                : null
+          if (!birthDate) return {}
+
+          const daysAlive = getDaysAlive(birthDate)
+          const stage = getStageForAge(daysAlive)
+          const species =
+            state.species ??
+            (daysAlive > DIET_WINDOW_END_DAY
+              ? getSpeciesFromDiet(state.dietHistory, state.firstFoodCategory)
+              : null)
+
+          if (isMaxAge(daysAlive)) {
+            return {
+              birthDate,
+              age: daysAlive,
+              stage,
+              species,
+              isDead: true,
+              deathCause: "age" as DeathCause,
+              deathOutcome:
+                state.deathOutcome ??
+                getCareOutcome({
+                  discipline: state.discipline,
+                  happiness: state.happiness,
+                  health: state.health,
+                }),
+              diedAt: state.diedAt ?? new Date(),
+            }
+          }
+
+          if (stage === state.stage && species === state.species) {
+            if (state.age === daysAlive) return {}
+            return { age: daysAlive }
+          }
+
+          return { birthDate, age: daysAlive, stage, species }
+        }),
+
       reset: () =>
         set(() => ({
           name: "NextPet",
@@ -307,7 +461,7 @@ const usePetStore = create<PetState>()(
           isAirConditionerOn: false,
           ambientTemperature: 25,
           age: 0,
-          birthDate: new Date(),
+          birthDate: null,
           weight: 5,
           isDirty: false,
           playCount: 0,
@@ -318,6 +472,14 @@ const usePetStore = create<PetState>()(
           isBedtime: false,
           isSoundEnabled: true,
           petState: "egg",
+          species: null,
+          stage: "egg",
+          dietHistory: emptyDietHistory(),
+          firstFoodCategory: null,
+          deathCause: null,
+          deathOutcome: null,
+          diedAt: null,
+          afterlifeDays: 0,
         })),
 
       setName: (name: string) => set({ name }),
