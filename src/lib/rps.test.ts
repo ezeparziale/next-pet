@@ -21,7 +21,7 @@ import {
   type RpsMove,
 } from "./rps.ts"
 
-test("getRpsOutcome cubre las 9 combinaciones con lógica de piedra-papel-tijera", () => {
+test("getRpsOutcome covers all 9 combinations with rock-paper-scissors logic", () => {
   const expected: Record<RpsMove, Record<RpsMove, "win" | "tie" | "lose">> = {
     rock: { rock: "tie", paper: "lose", scissors: "win" },
     paper: { rock: "win", paper: "tie", scissors: "lose" },
@@ -39,7 +39,7 @@ test("getRpsOutcome cubre las 9 combinaciones con lógica de piedra-papel-tijera
   }
 })
 
-test("getRandomRpsMove mapea el rango [0,1) a las tres jugadas", () => {
+test("getRandomRpsMove maps the [0,1) range to the three moves", () => {
   assert.equal(
     getRandomRpsMove(() => 0),
     "rock",
@@ -70,7 +70,7 @@ test("getRandomRpsMove mapea el rango [0,1) a las tres jugadas", () => {
   )
 })
 
-test("efectos de stats: ganar sube felicidad; empate/pérdida la bajan", () => {
+test("stat effects: winning raises happiness; tie/loss lowers it", () => {
   assert.ok(RPS_STAT_EFFECTS.win.happiness > 0)
   assert.ok(RPS_STAT_EFFECTS.tie.happiness < 0)
   assert.ok(RPS_STAT_EFFECTS.lose.happiness < 0)
@@ -82,13 +82,13 @@ test("efectos de stats: ganar sube felicidad; empate/pérdida la bajan", () => {
   }
 })
 
-test("reacción del dino: feliz si gana, enojado si empata o pierde", () => {
+test("dino reaction: happy on win, angry on tie or loss", () => {
   assert.equal(RPS_OUTCOME_STATE.win, "playing")
   assert.equal(RPS_OUTCOME_STATE.tie, "angry")
   assert.equal(RPS_OUTCOME_STATE.lose, "angry")
 })
 
-test("jugadas y resultados tienen etiquetas y emojis", () => {
+test("moves and outcomes have labels and emojis", () => {
   for (const move of RPS_MOVES) {
     assert.ok(RPS_MOVE_LABEL[move].length > 0)
     assert.ok(RPS_MOVE_EMOJI[move].length > 0)
@@ -98,17 +98,17 @@ test("jugadas y resultados tienen etiquetas y emojis", () => {
   }
 })
 
-test("sprites de manos: 6 variantes 16x16 no vacías y únicas", () => {
+test("hand sprites: 6 non-empty unique 16x16 variants", () => {
   const serialized = new Set<string>()
 
   for (const hand of ["human", "dino"] as const) {
     for (const move of RPS_MOVES) {
       const pixels = RPS_HAND_SPRITES[hand][move]
-      assert.equal(pixels.length, 16, `${hand}.${move} alto`)
+      assert.equal(pixels.length, 16, `${hand}.${move} height`)
       for (const row of pixels) {
-        assert.equal(row.length, 16, `${hand}.${move} ancho`)
+        assert.equal(row.length, 16, `${hand}.${move} width`)
       }
-      assert.ok(pixels.flat().includes(1), `${hand}.${move} vacío`)
+      assert.ok(pixels.flat().includes(1), `${hand}.${move} empty`)
       serialized.add(JSON.stringify(pixels))
     }
   }
@@ -116,7 +116,7 @@ test("sprites de manos: 6 variantes 16x16 no vacías y únicas", () => {
   assert.equal(serialized.size, 6)
 })
 
-test("composición humana + dino: 9 pantallas fijas 20x16 únicas", () => {
+test("human + dino composition: 9 unique fixed 20x16 boards", () => {
   const serialized = new Set<string>()
 
   for (const humanMove of RPS_MOVES) {
@@ -130,13 +130,13 @@ test("composición humana + dino: 9 pantallas fijas 20x16 únicas", () => {
         board.some((row) =>
           row.slice(0, RPS_SCREEN_WIDTH / 2).some((pixel) => pixel === 1),
         ),
-        `falta mano humana en ${humanMove}/${dinoMove}`,
+        `missing human hand in ${humanMove}/${dinoMove}`,
       )
       assert.ok(
         board.some((row) =>
           row.slice(RPS_SCREEN_WIDTH / 2).some((pixel) => pixel === 1),
         ),
-        `falta pata del dino en ${humanMove}/${dinoMove}`,
+        `missing dino paw in ${humanMove}/${dinoMove}`,
       )
       serialized.add(JSON.stringify(board))
     }
@@ -145,7 +145,7 @@ test("composición humana + dino: 9 pantallas fijas 20x16 únicas", () => {
   assert.equal(serialized.size, 9)
 })
 
-test("centerRpsSprite encaja las manos y la reacción en la pantalla fija 20x16", () => {
+test("centerRpsSprite fits hands and reaction into the fixed 20x16 screen", () => {
   assert.equal(RPS_HANDS_MS, 3000)
 
   for (const move of RPS_MOVES) {

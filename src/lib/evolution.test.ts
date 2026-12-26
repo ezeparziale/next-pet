@@ -23,7 +23,7 @@ const daysAgo = (days: number) => {
   return date
 }
 
-test("emptyDietHistory arranca en cero", () => {
+test("emptyDietHistory starts at zero", () => {
   assert.deepEqual(emptyDietHistory(), {
     meat: 0,
     veggie: 0,
@@ -33,13 +33,13 @@ test("emptyDietHistory arranca en cero", () => {
   })
 })
 
-test("getDaysAlive cuenta días de calendario", () => {
+test("getDaysAlive counts calendar days", () => {
   assert.equal(getDaysAlive(null), 0)
   assert.equal(getDaysAlive(new Date()), 0)
   assert.equal(getDaysAlive(daysAgo(5)), 5)
 })
 
-test("getStageForAge respeta los límites del cronograma", () => {
+test("getStageForAge respects the schedule boundaries", () => {
   const cases: [number, string][] = [
     [0, "egg"],
     [1, "baby_1"],
@@ -57,23 +57,23 @@ test("getStageForAge respeta los límites del cronograma", () => {
     [31, "stage_4"],
   ]
   for (const [day, stage] of cases) {
-    assert.equal(getStageForAge(day), stage, `día ${day}`)
+    assert.equal(getStageForAge(day), stage, `day ${day}`)
   }
 })
 
-test("isMaxAge dispara recién en el día 31", () => {
+test("isMaxAge only triggers on day 31", () => {
   assert.equal(isMaxAge(MAX_LIFESPAN_DAYS), false)
   assert.equal(isMaxAge(MAX_LIFESPAN_DAYS + 1), true)
 })
 
-test("isBranchStage solo en stage_1..4", () => {
+test("isBranchStage only for stage_1..4", () => {
   assert.equal(isBranchStage("stage_1"), true)
   assert.equal(isBranchStage("stage_4"), true)
   assert.equal(isBranchStage("baby_2"), false)
   assert.equal(isBranchStage("egg"), false)
 })
 
-test("getSpeciesFromDiet resuelve cada ruta", () => {
+test("getSpeciesFromDiet resolves each branch", () => {
   assert.equal(getSpeciesFromDiet(dietHistoryOf({ meat: 3 }), "meat"), "trex")
   assert.equal(
     getSpeciesFromDiet(dietHistoryOf({ veggie: 3 }), "veggie"),
@@ -83,32 +83,32 @@ test("getSpeciesFromDiet resuelve cada ruta", () => {
   assert.equal(getSpeciesFromDiet(dietHistoryOf({ pasta: 3 }), "pasta"), "triceratops")
 })
 
-test("getSpeciesFromDiet combina veggie+fruit para Brontosaurus", () => {
+test("getSpeciesFromDiet combines veggie+fruit for Brontosaurus", () => {
   const history = dietHistoryOf({ meat: 2, veggie: 2, fruit: 2 })
   assert.equal(getSpeciesFromDiet(history, "meat"), "brontosaurus")
 })
 
-test("getSpeciesFromDiet sin comida relevante cae en Triceratops", () => {
+test("getSpeciesFromDiet falls back to Triceratops with no relevant food", () => {
   assert.equal(getSpeciesFromDiet(emptyDietHistory(), null), "triceratops")
 })
 
-test("getSpeciesFromDiet empate lo gana el primer feed", () => {
+test("getSpeciesFromDiet tie is won by the first feed", () => {
   const history = dietHistoryOf({ meat: 2, pasta: 2 })
   assert.equal(getSpeciesFromDiet(history, "meat"), "trex")
   assert.equal(getSpeciesFromDiet(history, "pasta"), "triceratops")
 })
 
-test("getSpeciesFromDiet empate sin primer feed en el empate -> Triceratops", () => {
+test("getSpeciesFromDiet tie without a first feed in the tie -> Triceratops", () => {
   const history = dietHistoryOf({ meat: 2, pasta: 2 })
   assert.equal(getSpeciesFromDiet(history, "veggie"), "triceratops")
 })
 
-test("getSpeciesFromDiet ignora neutrales para la ruta", () => {
+test("getSpeciesFromDiet ignores neutral food for the branch", () => {
   const history = dietHistoryOf({ pasta: 1, neutral: 9 })
   assert.equal(getSpeciesFromDiet(history, "pasta"), "triceratops")
 })
 
-test("FOOD_CATEGORY mapea las comidas confirmadas", () => {
+test("FOOD_CATEGORY maps the confirmed foods", () => {
   assert.equal(FOOD_CATEGORY.hamburger, "meat")
   assert.equal(FOOD_CATEGORY.chickenLeg, "meat")
   assert.equal(FOOD_CATEGORY.carrot, "veggie")
@@ -118,7 +118,7 @@ test("FOOD_CATEGORY mapea las comidas confirmadas", () => {
   assert.equal(FOOD_CATEGORY.water, "neutral")
 })
 
-test("getCareOutcome usa stats combinadas y umbral", () => {
+test("getCareOutcome uses combined stats and threshold", () => {
   assert.equal(
     getCareOutcome({ discipline: "A+", happiness: 100, health: 100 }),
     "angel",
@@ -127,6 +127,6 @@ test("getCareOutcome usa stats combinadas y umbral", () => {
   assert.equal(CARE_SCORE_THRESHOLD, 150)
 })
 
-test("AFTERLIFE_DAYS es 2", () => {
+test("AFTERLIFE_DAYS is 2", () => {
   assert.equal(AFTERLIFE_DAYS, 2)
 })

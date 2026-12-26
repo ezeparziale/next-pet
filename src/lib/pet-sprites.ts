@@ -11,13 +11,13 @@ export type PetSpriteKey = keyof typeof SPRITES
 export interface EvolutionDisplay {
   species: Species
   stage: BranchStage
-  /** Variante de arte a usar sobre el cuerpo evolutivo (default: idle). */
+  /** Art variant to overlay on the evolved body (default: idle). */
   action?: "sleep" | "angry"
 }
 
 /**
- * Acciones/estados "cosméticos": el pet muestra el cuerpo de su especie+etapa.
- * Incluye idle, jugar, comer, beber, estudiar, disciplina y el gesto de "no".
+ * "Cosmetic" actions/states: the pet shows its species+stage body.
+ * Includes idle, playing, eating, drinking, studying, discipline and the "no" gesture.
  */
 export const COSMETIC_STATES = [
   "baby_1",
@@ -39,9 +39,9 @@ export const COSMETIC_STATES = [
 export type CosmeticState = (typeof COSMETIC_STATES)[number]
 
 /**
- * Estados "indicador": conservan un sprite genérico aunque el pet haya
- * evolucionado, para no perder el feedback de estado. Trade-off asumido hasta
- * tener arte de estado por especie/etapa (ver matriz en `backlog.md`, P1-2).
+ * "Indicator" states: keep a generic sprite even after evolution so status
+ * feedback is not lost. Accepted trade-off until per-species/stage status art
+ * exists (see matrix in `backlog.md`, P1-2).
  */
 export const STATUS_INDICATOR_STATES = [
   "baby_dirty",
@@ -68,33 +68,33 @@ export const isStatusIndicatorState = (
 ): state is StatusIndicatorState => STATUS_INDICATOR_SET.has(state)
 
 /**
- * Sprite idle lógico para una etapa. En las etapas de rama (`stage_1..4`) el
- * cuerpo evolutivo lo resuelve `PixelScreen` vía `resolvePetSprite`, por lo que
- * se mantiene `baby_1` como idle lógico (nunca se renderiza el bebé).
+ * Logical idle sprite for a stage. In branch stages (`stage_1..4`) the evolved
+ * body is resolved by `PixelScreen` via `resolvePetSprite`, so `baby_1` is kept
+ * as the logical idle (the baby is never rendered).
  */
 export const getIdleSprite = (stage: EvolutionStage): PetSpriteKey =>
   stage === "baby_2" ? "baby_2" : "baby_1"
 
 /**
- * Sprite sucio para una etapa. `baby_2` usa su variante propia; el resto de
- * etapas (incluidas las de rama) usan el indicador genérico hasta tener arte
- * sucio por especie (trade-off documentado en P1-4).
+ * Dirty sprite for a stage. `baby_2` uses its own variant; all other stages
+ * (including branch stages) use the generic indicator until per-species dirty
+ * art exists (trade-off documented in P1-4).
  */
 export const getDirtySprite = (stage: EvolutionStage): PetSpriteKey =>
   stage === "baby_2" ? "baby_2_dirty" : "baby_dirty"
 
 export interface SpriteResolution {
-  /** Clave de sprite top-level a renderizar (base o indicador genérico). */
+  /** Top-level sprite key to render (base or generic indicator). */
   sprite: PetSpriteKey
-  /** Cuerpo evolutivo a superponer cuando aplica; `null` usa `sprite`. */
+  /** Evolved body to overlay when applicable; `null` uses `sprite`. */
   evolution: EvolutionDisplay | null
 }
 
 /**
- * Resuelve qué se dibuja para un `petState` dado. Si el pet ya está en una rama
- * evolutiva y la acción es cosmética, renderiza el cuerpo de especie+etapa; si
- * es un indicador de estado, un estado terminal (`egg`/`dead`/`angel`/`demon`)
- * o aún es bebé/huevo, conserva el sprite genérico.
+ * Resolves what to draw for a given `petState`. If the pet is already in an
+ * evolutionary branch and the action is cosmetic, render the species+stage
+ * body; if it is a status indicator, a terminal state (`egg`/`dead`/`angel`/`demon`)
+ * or still a baby/egg, keep the generic sprite.
  */
 export const resolvePetSprite = (
   stage: EvolutionStage,
@@ -132,8 +132,8 @@ export const resolvePetSprite = (
 }
 
 /**
- * Devuelve los frames de píxeles que corresponden a una resolución de sprite
- * (estado base/indicador o cuerpo evolutivo con su acción).
+ * Returns the pixel frames corresponding to a sprite resolution
+ * (base/indicator state or evolved body with its action).
  */
 export const getSpriteFrames = (resolution: SpriteResolution): number[][][] => {
   const { sprite, evolution } = resolution

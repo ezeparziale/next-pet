@@ -18,29 +18,29 @@ const BRANCH_STAGES = ["stage_1", "stage_2", "stage_3", "stage_4"] as const
 const NON_BRANCH_STAGES: EvolutionStage[] = ["egg", "baby_1", "baby_2"]
 const TERMINAL_STATES = ["egg", "dead", "angel", "demon"] as const
 
-test("getIdleSprite usa la variante de bebé correcta por etapa", () => {
+test("getIdleSprite uses the right baby variant per stage", () => {
   assert.equal(getIdleSprite("baby_1"), "baby_1")
   assert.equal(getIdleSprite("baby_2"), "baby_2")
 })
 
-test("getIdleSprite mantiene idle lógico en etapas de rama", () => {
+test("getIdleSprite keeps the logical idle in branch stages", () => {
   for (const stage of BRANCH_STAGES) {
     assert.equal(getIdleSprite(stage), "baby_1")
   }
 })
 
-test("getDirtySprite distingue baby_2_dirty de baby_dirty", () => {
+test("getDirtySprite distinguishes baby_2_dirty from baby_dirty", () => {
   assert.equal(getDirtySprite("baby_1"), "baby_dirty")
   assert.equal(getDirtySprite("baby_2"), "baby_2_dirty")
 })
 
-test("getDirtySprite cae al indicador genérico en etapas de rama", () => {
+test("getDirtySprite falls back to the generic indicator in branch stages", () => {
   for (const stage of BRANCH_STAGES) {
     assert.equal(getDirtySprite(stage), "baby_dirty")
   }
 })
 
-test("cosmético e indicador de estado son conjuntos disjuntos", () => {
+test("cosmetic and status indicator sets are disjoint", () => {
   for (const state of COSMETIC_STATES) {
     assert.equal(isCosmeticState(state), true)
     assert.equal(isStatusIndicatorState(state), false, `${state}`)
@@ -51,7 +51,7 @@ test("cosmético e indicador de estado son conjuntos disjuntos", () => {
   }
 })
 
-test("acciones cosméticas en etapas de rama usan el cuerpo evolutivo", () => {
+test("cosmetic actions in branch stages use the evolved body", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       for (const state of COSMETIC_STATES) {
@@ -67,7 +67,7 @@ test("acciones cosméticas en etapas de rama usan el cuerpo evolutivo", () => {
   }
 })
 
-test("angry en etapas de rama usa variante de enojo por especie×etapa", () => {
+test("angry in branch stages uses a species×stage angry variant", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       const { sprite, evolution } = resolvePetSprite(stage, species, "angry")
@@ -79,21 +79,21 @@ test("angry en etapas de rama usa variante de enojo por especie×etapa", () => {
   }
 })
 
-test("sleeping en baby_2 usa su variante propia", () => {
+test("sleeping in baby_2 uses its own variant", () => {
   const { sprite, evolution } = resolvePetSprite("baby_2", null, "sleeping")
   assert.equal(sprite, "baby_2_sleeping")
   assert.equal(evolution, null)
   assert.equal(SPRITES.baby_2_sleeping.length, 2)
 })
 
-test("angry en baby_2 usa su variante propia", () => {
+test("angry in baby_2 uses its own variant", () => {
   const { sprite, evolution } = resolvePetSprite("baby_2", null, "angry")
   assert.equal(sprite, "baby_2_angry")
   assert.equal(evolution, null)
   assert.equal(SPRITES.baby_2_angry.length, 2)
 })
 
-test("estados indicador en etapas de rama conservan sprite genérico", () => {
+test("status indicator states in branch stages keep the generic sprite", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       for (const state of STATUS_INDICATOR_STATES) {
@@ -106,7 +106,7 @@ test("estados indicador en etapas de rama conservan sprite genérico", () => {
   }
 })
 
-test("sleeping en etapas de rama usa variante de sueño por especie×etapa", () => {
+test("sleeping in branch stages uses a species×stage sleeping variant", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       const { sprite, evolution } = resolvePetSprite(stage, species, "sleeping")
@@ -118,7 +118,7 @@ test("sleeping en etapas de rama usa variante de sueño por especie×etapa", () 
   }
 })
 
-test("estados terminales nunca usan cuerpo evolutivo", () => {
+test("terminal states never use the evolved body", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       for (const state of TERMINAL_STATES) {
@@ -128,7 +128,7 @@ test("estados terminales nunca usan cuerpo evolutivo", () => {
   }
 })
 
-test("pre-evolución (egg/baby) no usa cuerpo evolutivo", () => {
+test("pre-evolution (egg/baby) never uses the evolved body", () => {
   for (const species of SPECIES) {
     for (const stage of NON_BRANCH_STAGES) {
       for (const state of COSMETIC_STATES) {
@@ -142,13 +142,13 @@ test("pre-evolución (egg/baby) no usa cuerpo evolutivo", () => {
   }
 })
 
-test("sin especie fijada nunca usa cuerpo evolutivo", () => {
+test("no species set never uses the evolved body", () => {
   for (const state of COSMETIC_STATES) {
     assert.equal(resolvePetSprite("stage_2", null, state).evolution, null)
   }
 })
 
-test("matriz de cobertura: toda celda resuelve a un sprite renderizable", () => {
+test("coverage matrix: every cell resolves to a renderable sprite", () => {
   const allStates = [...COSMETIC_STATES, ...STATUS_INDICATOR_STATES, ...TERMINAL_STATES]
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
