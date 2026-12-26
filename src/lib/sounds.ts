@@ -20,6 +20,10 @@ export const SOUNDS = {
   toggle_light: { freq: 294, duration: 0.1, type: "triangle" }, // D4
   bedtime: { freq: 247, duration: 0.15, type: "triangle" }, // B3
   alert: { freq: 1047, duration: 0.18, type: "triangle" }, // C6
+  angel: { freq: 1319, duration: 0.35, type: "triangle" }, // E6
+  demon: { freq: 98, duration: 0.35, type: "sawtooth" }, // G2
+  rps_win: { freq: 988, duration: 0.18, type: "triangle" }, // B5
+  rps_lose: { freq: 146, duration: 0.25, type: "sawtooth" }, // D3
   birth: [
     { freq: 784, duration: 0.3, type: "triangle" }, // G5
     { freq: 988, duration: 0.3, type: "triangle" }, // B5
