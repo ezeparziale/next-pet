@@ -4,6 +4,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import usePetStore from "@/stores/pet-store"
 import { Pencil } from "lucide-react"
 
+import { AFTERLIFE_DAYS, SPECIES_LABEL, STAGE_LABEL } from "@/lib/evolution"
+import {
+  getDirtySprite,
+  getIdleSprite,
+  getSpriteFrames,
+  resolvePetSprite,
+  type SpriteResolution,
+} from "@/lib/pet-sprites"
+import {
+  RPS_HANDS_MS,
+  RPS_MOVE_EMOJI,
+  RPS_MOVE_LABEL,
+  RPS_MOVES,
+  RPS_OUTCOME_LABEL,
+  RPS_OUTCOME_STATE,
+  RPS_REACTION_MS,
+  RPS_STAT_EFFECTS,
+  type RpsMove,
+  type RpsRoundResult,
+} from "@/lib/rps"
+import { centerRpsSprite, RPS_BOARD_SPRITES, RPS_HAND_SPRITES } from "@/lib/rps-sprites"
 import { SOUNDS } from "@/lib/sounds"
 import { SPRITES } from "@/lib/sprites"
 import { Progress } from "@/components/ui/progress"
@@ -13,8 +34,14 @@ import { PixelScreen } from "./pixel-screen"
 import { Button } from "./ui/button"
 
 type PetStates = keyof typeof SPRITES
+type RpsPhase = "select" | "hands" | "reaction"
 
 const INTERVAL_MS_5_MINUTES = 300000
+const HATCH_MS = 10000
+const FRAME_TICK_MS = 1000
+const DRINK_WATER_MS = 10000
+
+const formatDelta = (value: number): string => (value > 0 ? `+${value}` : `${value}`)
 
 export default function Pet() {
   const {
@@ -32,6 +59,7 @@ export default function Pet() {
     feedChickenLeg,
     feedNoodle,
     play,
+    playRps,
     rest,
     giveMedicine,
     decreaseStats,
@@ -62,6 +90,11 @@ export default function Pet() {
     setPetState,
     isSoundEnabled,
     setIsSoundEnabled,
+    species,
+    stage,
+    syncEvolution,
+    afterlifeDays,
+    deathOutcome,
   } = usePetStore()
 
   const [frame, setFrame] = useState(0)
@@ -70,6 +103,14 @@ export default function Pet() {
   const [newName, setNewName] = useState(name)
   const [currentTime, setCurrentTime] = useState(new Date())
   const [isInAction, setIsInAction] = useState(false)
+  const [isRpsMode, setIsRpsMode] = useState(false)
+  const [rpsPhase, setRpsPhase] = useState<RpsPhase>("select")
+  const [rpsResult, setRpsResult] = useState<RpsRoundResult | null>(null)
+  const [rpsPreviewMove, setRpsPreviewMove] = useState<RpsMove>("rock")
+  const [rpsReaction, setRpsReaction] = useState<SpriteResolution | null>(null)
+
+  const rpsReactionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const rpsPhaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const prevStatsRef = useRef({
     isDirty,
@@ -79,6 +120,27 @@ export default function Pet() {
     hunger,
     thirst,
   })
+
+  const resolvedSprite = useMemo(
+    () => resolvePetSprite(stage, species, petState),
+    [species, stage, petState],
+  )
+
+  const rpsScreen = useMemo(() => {
+    if (!isRpsMode) return null
+
+    if (rpsPhase === "hands" && rpsResult) {
+      return RPS_BOARD_SPRITES[rpsResult.humanMove][rpsResult.dinoMove]
+    }
+
+    if (rpsPhase === "reaction" && rpsReaction) {
+      const frames = getSpriteFrames(rpsReaction)
+      const reactionFrame = frames[frame % frames.length] ?? frames[0]
+      if (reactionFrame) return centerRpsSprite(reactionFrame)
+    }
+
+    return centerRpsSprite(RPS_HAND_SPRITES.human[rpsPreviewMove])
+  }, [frame, isRpsMode, rpsPhase, rpsPreviewMove, rpsReaction, rpsResult])
 
   const playSound = useCallback(
     (sound: keyof typeof SOUNDS) => {
@@ -139,7 +201,12 @@ export default function Pet() {
 
   const updatePetState = useCallback(() => {
     if (isDead) {
-      setPetState("dead")
+      const inAfterlife = afterlifeDays < AFTERLIFE_DAYS && deathOutcome !== null
+      if (inAfterlife) {
+        setPetState(deathOutcome === "demon" ? "demon" : "angel")
+      } else {
+        setPetState("dead")
+      }
     } else if (isBedtime) {
       setPetState("sleeping")
     } else if (isSick && petState != "give_medicine") {
@@ -149,15 +216,33 @@ export default function Pet() {
     } else if (isHot) {
       setPetState("angry")
     } else if (isDirty && petState != "baby_shower") {
-      setPetState("baby_dirty")
+      setPetState(getDirtySprite(stage))
     } else if (petState === "playing") {
       setPetState("playing")
     }
-  }, [isDead, isBedtime, isSick, petState, isCold, isHot, isDirty, setPetState])
+  }, [
+    isDead,
+    afterlifeDays,
+    deathOutcome,
+    isBedtime,
+    isSick,
+    petState,
+    isCold,
+    isHot,
+    isDirty,
+    stage,
+    setPetState,
+  ])
 
   useEffect(() => {
     updatePetState()
   }, [updatePetState])
+
+  useEffect(() => {
+    if (petState === "angel" || petState === "demon") {
+      playSound(petState)
+    }
+  }, [petState, playSound])
 
   useEffect(() => {
     const excludedStates = [
@@ -179,23 +264,32 @@ export default function Pet() {
 
     const isStateExcluded = excludedStates.includes(petState)
 
-    if (!isHot && !isCold && !isDirty && !isSick && !isDead && !isStateExcluded) {
-      setPetState("baby_1")
+    if (
+      !isHot &&
+      !isCold &&
+      !isDirty &&
+      !isSick &&
+      !isDead &&
+      !isInAction &&
+      !isStateExcluded
+    ) {
+      setPetState(getIdleSprite(stage))
     }
-  }, [isHot, isCold, isDirty, isSick, isDead, petState, setPetState])
+  }, [isHot, isCold, isDirty, isSick, isDead, isInAction, petState, setPetState, stage])
 
   // Decrease stats every 5 seconds
   useEffect(() => {
-    const excludedStates = ["egg", "baby_bath"]
+    const excludedStates = ["egg", "baby_shower"]
 
     const interval = setInterval(() => {
       if (!excludedStates.includes(petState)) {
         decreaseStats()
+        syncEvolution()
       }
     }, INTERVAL_MS_5_MINUTES)
 
     return () => clearInterval(interval)
-  }, [decreaseStats, petState])
+  }, [decreaseStats, syncEvolution, petState])
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -207,8 +301,10 @@ export default function Pet() {
 
   useEffect(() => {
     setIsMounted(true)
+    syncEvolution()
     if (petState !== "egg") {
-      setPetState("baby_1")
+      const s = usePetStore.getState()
+      setPetState(getIdleSprite(s.stage))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -216,7 +312,8 @@ export default function Pet() {
   useEffect(() => {
     if (petState === "egg") {
       const birthTimeout = setTimeout(() => {
-        setPetState("baby_1")
+        usePetStore.getState().markBorn()
+        setPetState(getIdleSprite(usePetStore.getState().stage))
         playSound("birth")
       }, 23000)
       return () => clearTimeout(birthTimeout)
@@ -277,24 +374,101 @@ export default function Pet() {
     [PET_STATE_SOUNDS, playSound, setPetState],
   )
 
+  const getIdleState = useCallback((): PetStates => {
+    const s = usePetStore.getState()
+    if (s.isDirty) return getDirtySprite(s.stage)
+    return getIdleSprite(s.stage)
+  }, [])
+
+  const handleRpsResult = useCallback(
+    (result: RpsRoundResult) => {
+      if (isDead) return
+      if (rpsReactionTimeoutRef.current) {
+        clearTimeout(rpsReactionTimeoutRef.current)
+      }
+      setIsInAction(true)
+      setFrame(0)
+      setPetState(RPS_OUTCOME_STATE[result.outcome])
+      playSound(result.outcome === "win" ? "rps_win" : "rps_lose")
+      rpsReactionTimeoutRef.current = setTimeout(() => {
+        setPetState(getIdleState())
+        setIsInAction(false)
+      }, RPS_REACTION_MS)
+    },
+    [getIdleState, isDead, playSound, setPetState],
+  )
+
+  const clearRpsPhaseTimeout = useCallback(() => {
+    if (rpsPhaseTimeoutRef.current) {
+      clearTimeout(rpsPhaseTimeoutRef.current)
+      rpsPhaseTimeoutRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (rpsReactionTimeoutRef.current) {
+        clearTimeout(rpsReactionTimeoutRef.current)
+      }
+      if (rpsPhaseTimeoutRef.current) {
+        clearTimeout(rpsPhaseTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  const handleRpsOpen = () => {
+    clearRpsPhaseTimeout()
+    setRpsPhase("select")
+    setRpsResult(null)
+    setRpsPreviewMove("rock")
+    setRpsReaction(null)
+    setIsRpsMode(true)
+  }
+
+  const handleRpsExit = () => {
+    clearRpsPhaseTimeout()
+    if (rpsReactionTimeoutRef.current) {
+      clearTimeout(rpsReactionTimeoutRef.current)
+      rpsReactionTimeoutRef.current = null
+    }
+    setIsRpsMode(false)
+    setRpsPhase("select")
+    setRpsResult(null)
+    setRpsReaction(null)
+    setIsInAction(false)
+    setPetState(getIdleState())
+  }
+
+  const handleRpsChoose = (move: RpsMove) => {
+    if (isDead || rpsPhase === "hands") return
+
+    const round = playRps(move)
+    clearRpsPhaseTimeout()
+    setRpsPreviewMove(move)
+    setRpsResult(round)
+    setRpsReaction(resolvePetSprite(stage, species, RPS_OUTCOME_STATE[round.outcome]))
+    setRpsPhase("hands")
+    rpsPhaseTimeoutRef.current = setTimeout(() => {
+      rpsPhaseTimeoutRef.current = null
+      setRpsPhase("reaction")
+      handleRpsResult(round)
+    }, RPS_HANDS_MS)
+  }
+
   const handleFeedHamburger = () => {
     setIsInAction(true)
     setFrame(0)
     if (hunger === 0) {
       setPetStateWithSound("no")
       setTimeout(() => {
-        setPetState("baby_1")
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 3000)
     } else {
       feedHamburger()
       setPetStateWithSound("eating_hamburger")
       setTimeout(() => {
-        if (isDirty) {
-          setPetState("baby_dirty")
-        } else {
-          setPetState("baby_1")
-        }
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 6000)
     }
@@ -306,18 +480,14 @@ export default function Pet() {
     if (hunger === 0) {
       setPetStateWithSound("no")
       setTimeout(() => {
-        setPetState("baby_1")
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 3000)
     } else {
       feedCarrot()
       setPetStateWithSound("eating_carrot")
       setTimeout(() => {
-        if (isDirty) {
-          setPetState("baby_dirty")
-        } else {
-          setPetState("baby_1")
-        }
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 6000)
     }
@@ -329,18 +499,14 @@ export default function Pet() {
     if (hunger === 0) {
       setPetStateWithSound("no")
       setTimeout(() => {
-        setPetState("baby_1")
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 3000)
     } else {
       feedChickenLeg()
       setPetStateWithSound("eating_chicken_leg")
       setTimeout(() => {
-        if (isDirty) {
-          setPetState("baby_dirty")
-        } else {
-          setPetState("baby_1")
-        }
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 7000)
     }
@@ -353,22 +519,14 @@ export default function Pet() {
       setPetStateWithSound("give_medicine")
       setTimeout(() => {
         giveMedicine()
-        if (isDirty) {
-          setPetState("baby_dirty")
-        } else {
-          setPetState("baby_1")
-        }
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 3000)
     } else {
       setFrame(0)
       setPetStateWithSound("no")
       setTimeout(() => {
-        if (isDirty) {
-          setPetState("baby_dirty")
-        } else {
-          setPetState("baby_1")
-        }
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 4000)
     }
@@ -380,11 +538,7 @@ export default function Pet() {
     setFrame(0)
     setPetStateWithSound("eating_ice_cream")
     setTimeout(() => {
-      if (isDirty) {
-        setPetState("baby_dirty")
-      } else {
-        setPetState("baby_1")
-      }
+      setPetState(getIdleState())
       setIsInAction(false)
     }, 7000)
   }
@@ -395,18 +549,14 @@ export default function Pet() {
     if (hunger === 0) {
       setPetStateWithSound("no")
       setTimeout(() => {
-        setPetState("baby_1")
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 3000)
     } else {
       feedNoodle()
       setPetStateWithSound("eating_noodle")
       setTimeout(() => {
-        if (isDirty) {
-          setPetState("baby_dirty")
-        } else {
-          setPetState("baby_1")
-        }
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 9000)
     }
@@ -418,20 +568,16 @@ export default function Pet() {
     if (thirst === 0) {
       setPetStateWithSound("no")
       setTimeout(() => {
-        setPetState("baby_1")
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 3000)
     } else {
       feedWater()
       setPetStateWithSound("drinking_water")
       setTimeout(() => {
-        if (isDirty) {
-          setPetState("baby_dirty")
-        } else {
-          setPetState("baby_1")
-        }
+        setPetState(getIdleState())
         setIsInAction(false)
-      }, 10000)
+      }, DRINK_WATER_MS)
     }
   }
 
@@ -441,18 +587,14 @@ export default function Pet() {
     if (hunger === 0) {
       setPetStateWithSound("no")
       setTimeout(() => {
-        setPetState("baby_1")
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 3000)
     } else {
       feedApple()
       setPetStateWithSound("eating_apple")
       setTimeout(() => {
-        if (isDirty) {
-          setPetState("baby_dirty")
-        } else {
-          setPetState("baby_1")
-        }
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 6000)
     }
@@ -465,28 +607,35 @@ export default function Pet() {
       setPetStateWithSound("baby_shower")
       setTimeout(() => {
         clean()
-        setPetState("baby_1")
+        setPetState(getIdleSprite(usePetStore.getState().stage))
         setIsInAction(false)
       }, 7000)
     } else {
       setFrame(0)
       setPetStateWithSound("no")
       setTimeout(() => {
-        setPetState("baby_1")
+        setPetState(getIdleState())
         setIsInAction(false)
       }, 4000)
     }
   }
 
   const handleReset = () => {
-    setIsInAction(true)
+    if (rpsReactionTimeoutRef.current) {
+      clearTimeout(rpsReactionTimeoutRef.current)
+      rpsReactionTimeoutRef.current = null
+    }
+    clearRpsPhaseTimeout()
     reset()
+    syncEvolution()
     setFrame(0)
+    setIsInAction(false)
+    setIsRpsMode(false)
+    setRpsPhase("select")
+    setRpsResult(null)
+    setRpsReaction(null)
     setPetState("egg")
-    setTimeout(() => {
-      setPetState("baby_1")
-      setIsInAction(false)
-    }, 23000)
+    playSound("reset")
   }
 
   const handleStudy = () => {
@@ -495,7 +644,7 @@ export default function Pet() {
     setFrame(0)
     setPetStateWithSound("studying")
     setTimeout(() => {
-      setPetState("baby_1")
+      setPetState(getIdleState())
       setIsInAction(false)
     }, 3000)
   }
@@ -506,7 +655,7 @@ export default function Pet() {
     setFrame(0)
     setPetStateWithSound("discipline")
     setTimeout(() => {
-      setPetState("baby_1")
+      setPetState(getIdleState())
       setIsInAction(false)
     }, 1000)
   }
@@ -517,7 +666,7 @@ export default function Pet() {
     setFrame(0)
     setPetStateWithSound("playing")
     setTimeout(() => {
-      setPetState("baby_1")
+      setPetState(getIdleState())
       setIsInAction(false)
     }, 5000)
   }
@@ -528,7 +677,7 @@ export default function Pet() {
     setFrame(0)
     playSound("rest")
     setTimeout(() => {
-      setPetState("baby_1")
+      setPetState(getIdleState())
       setIsInAction(false)
     }, 2000)
   }
@@ -573,6 +722,8 @@ export default function Pet() {
     }
   }, [isDirty, isSick, isHot, isCold, hunger, thirst, isDead, playSound])
 
+  const rpsEffects = rpsResult ? RPS_STAT_EFFECTS[rpsResult.outcome] : null
+
   if (!isMounted) return <PetSkeleton />
 
   return (
@@ -604,7 +755,48 @@ export default function Pet() {
         </div>
       </div>
       <div className="mb-4 flex flex-col items-center justify-center">
-        <PixelScreen state={petState} frame={frame} isLightOn={isLightOn} />
+        <PixelScreen
+          state={resolvedSprite.sprite}
+          frame={frame}
+          isLightOn={isLightOn}
+          evolution={resolvedSprite.evolution}
+          pixels={rpsScreen}
+        />
+        {isRpsMode ? (
+          <div className="mt-1 min-h-9 text-center">
+            {rpsPhase === "reaction" && rpsResult && rpsEffects ? (
+              <>
+                <p role="status" aria-live="polite" className="text-sm font-semibold">
+                  {RPS_OUTCOME_LABEL[rpsResult.outcome]}
+                </p>
+                <p className="text-xs text-gray-600">
+                  Happiness {formatDelta(rpsEffects.happiness)} · Energy{" "}
+                  {formatDelta(rpsEffects.energy)} · XP{" "}
+                  {formatDelta(rpsEffects.experience)}
+                </p>
+              </>
+            ) : (
+              <span className="text-sm text-gray-600">Rock, paper, scissors</span>
+            )}
+          </div>
+        ) : (
+          <>
+            {species && !isDead && (
+              <span className="mt-1 text-sm text-gray-600">
+                {SPECIES_LABEL[species]} · {STAGE_LABEL[stage]}
+              </span>
+            )}
+            {isDead && (
+              <span className="mt-1 text-sm text-gray-600">
+                {afterlifeDays < AFTERLIFE_DAYS && deathOutcome === "angel"
+                  ? "Ángel"
+                  : afterlifeDays < AFTERLIFE_DAYS && deathOutcome === "demon"
+                    ? "Demonio"
+                    : "Descansando en paz"}
+              </span>
+            )}
+          </>
+        )}
       </div>
       <div className="mb-2">
         <div className="flex items-center">
@@ -701,57 +893,102 @@ export default function Pet() {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-8 gap-0.5">
-        <Button onClick={handleFeedHamburger} disabled={isDead || isInAction}>
-          🍔
-        </Button>
-        <Button onClick={handleFeedIceCream} disabled={isDead || isInAction}>
-          🍦
-        </Button>
-        <Button onClick={handleFeedApple} disabled={isDead || isInAction}>
-          🍎
-        </Button>
-        <Button onClick={handleFeedCarrot} disabled={isDead || isInAction}>
-          🥕
-        </Button>
-        <Button onClick={handleFeedChickenLeg} disabled={isDead || isInAction}>
-          🍗
-        </Button>
-        <Button onClick={handleFeedNoodle} disabled={isDead || isInAction}>
-          🍝
-        </Button>
-        <Button onClick={handleFeedWater} disabled={isDead || isInAction}>
-          💧
-        </Button>
-        <Button onClick={handlePlay} disabled={isDead || isInAction}>
-          ⚽
-        </Button>
-        <Button onClick={handleRest} disabled={isDead || isInAction}>
-          🛌
-        </Button>
-        <Button onClick={handleMedicine} disabled={isDead || isInAction}>
-          💊
-        </Button>
-        <Button onClick={handleShower} disabled={isDead || isInAction}>
-          🚿
-        </Button>
-        <Button onClick={handleAirConditioner} disabled={isDead || isInAction}>
-          🌬️
-        </Button>
-        <Button onClick={handleStudy} disabled={isDead || isInAction}>
-          📖
-        </Button>
-        <Button onClick={handleDiscipline} disabled={isDead || isInAction}>
-          💗
-        </Button>
-        <Button onClick={handleToggleLight} disabled={isDead || isInAction}>
-          💡
-        </Button>
-        <Button onClick={handleToggleSound} disabled={isDead || isInAction}>
-          {isSoundEnabled ? "🔊" : "🔇"}
-        </Button>
-        {isDead && <Button onClick={handleReset}>🔄</Button>}
-      </div>
+      {isRpsMode ? (
+        <div className="space-y-2">
+          <div className="grid grid-cols-3 gap-2">
+            {RPS_MOVES.map((move) => (
+              <Button
+                key={move}
+                variant={
+                  rpsPhase === "reaction" && rpsResult?.humanMove === move
+                    ? "default"
+                    : "outline"
+                }
+                disabled={isDead || rpsPhase === "hands"}
+                onMouseEnter={() => setRpsPreviewMove(move)}
+                onFocus={() => setRpsPreviewMove(move)}
+                onClick={() => handleRpsChoose(move)}
+                title={RPS_MOVE_LABEL[move]}
+                aria-label={RPS_MOVE_LABEL[move]}
+                className="h-auto py-2 text-2xl"
+              >
+                {RPS_MOVE_EMOJI[move]}
+              </Button>
+            ))}
+          </div>
+          <div className="flex justify-center">
+            <Button
+              onClick={handleRpsExit}
+              variant="secondary"
+              title="Back"
+              aria-label="Back"
+              className="px-6 text-xl"
+            >
+              🏠
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-8 gap-0.5">
+          <Button onClick={handleFeedHamburger} disabled={isDead || isInAction}>
+            🍔
+          </Button>
+          <Button onClick={handleFeedIceCream} disabled={isDead || isInAction}>
+            🍦
+          </Button>
+          <Button onClick={handleFeedApple} disabled={isDead || isInAction}>
+            🍎
+          </Button>
+          <Button onClick={handleFeedCarrot} disabled={isDead || isInAction}>
+            🥕
+          </Button>
+          <Button onClick={handleFeedChickenLeg} disabled={isDead || isInAction}>
+            🍗
+          </Button>
+          <Button onClick={handleFeedNoodle} disabled={isDead || isInAction}>
+            🍝
+          </Button>
+          <Button onClick={handleFeedWater} disabled={isDead || isInAction}>
+            💧
+          </Button>
+          <Button onClick={handlePlay} disabled={isDead || isInAction}>
+            ⚽
+          </Button>
+          <Button
+            onClick={handleRpsOpen}
+            disabled={isDead || isInAction}
+            title="Rock, paper, scissors"
+            aria-label="Rock, paper, scissors"
+          >
+            ✊
+          </Button>
+          <Button onClick={handleRest} disabled={isDead || isInAction}>
+            🛌
+          </Button>
+          <Button onClick={handleMedicine} disabled={isDead || isInAction}>
+            💊
+          </Button>
+          <Button onClick={handleShower} disabled={isDead || isInAction}>
+            🚿
+          </Button>
+          <Button onClick={handleAirConditioner} disabled={isDead || isInAction}>
+            🌬️
+          </Button>
+          <Button onClick={handleStudy} disabled={isDead || isInAction}>
+            📖
+          </Button>
+          <Button onClick={handleDiscipline} disabled={isDead || isInAction}>
+            💗
+          </Button>
+          <Button onClick={handleToggleLight} disabled={isDead || isInAction}>
+            💡
+          </Button>
+          <Button onClick={handleToggleSound} disabled={isDead || isInAction}>
+            {isSoundEnabled ? "🔊" : "🔇"}
+          </Button>
+          {isDead && <Button onClick={handleReset}>🔄</Button>}
+        </div>
+      )}
       <div className="mt-4 text-center">
         <span className="text-sm">
           Current Time: {currentTime.toLocaleTimeString()}
