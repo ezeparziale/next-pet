@@ -789,10 +789,10 @@ export default function Pet() {
             {isDead && (
               <span className="mt-1 text-sm text-gray-600">
                 {afterlifeDays < AFTERLIFE_DAYS && deathOutcome === "angel"
-                  ? "Ángel"
+                  ? "Angel"
                   : afterlifeDays < AFTERLIFE_DAYS && deathOutcome === "demon"
-                    ? "Demonio"
-                    : "Descansando en paz"}
+                    ? "Demon"
+                    : "Resting in peace"}
               </span>
             )}
           </>
