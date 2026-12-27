@@ -27,6 +27,17 @@ import {
 import { centerRpsSprite, RPS_BOARD_SPRITES, RPS_HAND_SPRITES } from "@/lib/rps-sprites"
 import { SOUNDS } from "@/lib/sounds"
 import { SPRITES } from "@/lib/sprites"
+import {
+  composeHungerScreen,
+  composeMoodScreen,
+  composeStudyScreen,
+  composeTemperatureScreen,
+  composeThirstScreen,
+  composeWeightAgeScreen,
+  STUDY_GRADES,
+  type MoodTier,
+  type StudyGrade,
+} from "@/lib/stats-sprites"
 import { Progress } from "@/components/ui/progress"
 
 import { PetSkeleton } from "./pet-skeleton"
@@ -42,6 +53,25 @@ const FRAME_TICK_MS = 1000
 const DRINK_WATER_MS = 10000
 
 const formatDelta = (value: number): string => (value > 0 ? `+${value}` : `${value}`)
+
+const FILL_UNITS = 4
+
+// Hunger/thirst values are "need" meters (0 = fully satisfied, 100 = critical),
+// so filled plates/glasses show the remaining satisfaction.
+const filledUnits = (need: number): number =>
+  Math.max(0, Math.min(FILL_UNITS, Math.round((100 - need) / (100 / FILL_UNITS))))
+
+const moodTierFor = (happiness: number): MoodTier => {
+  if (happiness < 25) return "grumpy"
+  if (happiness < 50) return "sad"
+  if (happiness < 75) return "content"
+  return "happy"
+}
+
+const studyGradeFor = (discipline: string): StudyGrade =>
+  (STUDY_GRADES as readonly string[]).includes(discipline)
+    ? (discipline as StudyGrade)
+    : "F"
 
 export default function Pet() {
   const {
@@ -108,6 +138,8 @@ export default function Pet() {
   const [rpsResult, setRpsResult] = useState<RpsRoundResult | null>(null)
   const [rpsPreviewMove, setRpsPreviewMove] = useState<RpsMove>("rock")
   const [rpsReaction, setRpsReaction] = useState<SpriteResolution | null>(null)
+  const [isStatsOpen, setIsStatsOpen] = useState(false)
+  const [statsIndex, setStatsIndex] = useState(0)
 
   const rpsReactionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const rpsPhaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -141,6 +173,82 @@ export default function Pet() {
 
     return centerRpsSprite(RPS_HAND_SPRITES.human[rpsPreviewMove])
   }, [frame, isRpsMode, rpsPhase, rpsPreviewMove, rpsReaction, rpsResult])
+
+  const statsScreens = useMemo(
+    () => [
+      {
+        id: "hunger",
+        label: "Hunger",
+        frame: composeHungerScreen(filledUnits(hunger)),
+      },
+      {
+        id: "thirst",
+        label: "Thirst",
+        frame: composeThirstScreen(filledUnits(thirst)),
+      },
+      {
+        id: "mood",
+        label: "Mood",
+        frame: composeMoodScreen(moodTierFor(happiness)),
+      },
+      {
+        id: "study",
+        label: "Study",
+        frame: composeStudyScreen(studyGradeFor(discipline)),
+      },
+      {
+        id: "temperature",
+        label: "Temperature",
+        frame: composeTemperatureScreen(ambientTemperature),
+      },
+      {
+        id: "weightAge",
+        label: "Weight & age",
+        frame: composeWeightAgeScreen(Math.round(weight), Math.floor(age)),
+      },
+    ],
+    [hunger, thirst, happiness, discipline, ambientTemperature, weight, age],
+  )
+
+  const statsScreen = statsScreens[statsIndex % statsScreens.length] ?? statsScreens[0]
+
+  const handleStatsStep = useCallback(
+    (delta: number) => {
+      setStatsIndex(
+        (current) => (current + delta + statsScreens.length) % statsScreens.length,
+      )
+    },
+    [statsScreens.length],
+  )
+
+  const handleStatsOpen = useCallback(() => {
+    setStatsIndex(0)
+    setIsStatsOpen(true)
+  }, [])
+
+  const handleStatsExit = useCallback(() => {
+    setIsStatsOpen(false)
+  }, [])
+
+  useEffect(() => {
+    if (!isStatsOpen) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        event.preventDefault()
+        handleStatsStep(1)
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        event.preventDefault()
+        handleStatsStep(-1)
+      } else if (event.key === "Escape") {
+        event.preventDefault()
+        handleStatsExit()
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [handleStatsExit, handleStatsStep, isStatsOpen])
 
   const playSound = useCallback(
     (sound: keyof typeof SOUNDS) => {
@@ -631,6 +739,8 @@ export default function Pet() {
     setFrame(0)
     setIsInAction(false)
     setIsRpsMode(false)
+    setIsStatsOpen(false)
+    setStatsIndex(0)
     setRpsPhase("select")
     setRpsResult(null)
     setRpsReaction(null)
@@ -760,9 +870,16 @@ export default function Pet() {
           frame={frame}
           isLightOn={isLightOn}
           evolution={resolvedSprite.evolution}
-          pixels={rpsScreen}
+          pixels={isStatsOpen ? statsScreen.frame : rpsScreen}
         />
-        {isRpsMode ? (
+        {isStatsOpen ? (
+          <div className="mt-1 min-h-9 text-center">
+            <span className="text-sm text-gray-600">
+              Stats · {statsScreen.label} ({(statsIndex % statsScreens.length) + 1}/
+              {statsScreens.length})
+            </span>
+          </div>
+        ) : isRpsMode ? (
           <div className="mt-1 min-h-9 text-center">
             {rpsPhase === "reaction" && rpsResult && rpsEffects ? (
               <>
@@ -798,102 +915,40 @@ export default function Pet() {
           </>
         )}
       </div>
-      <div className="mb-2">
-        <div className="flex items-center">
-          <span className="w-24 flex-shrink-0 whitespace-nowrap">🍖 Hunger</span>
-          <div className="mx-2 flex-grow">
-            <Progress value={hunger} className="w-full" />
+      {isStatsOpen ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              onClick={() => handleStatsStep(-1)}
+              variant="outline"
+              title="Previous stat"
+              aria-label="Previous stat"
+            >
+              ◀
+            </Button>
+            <span className="text-sm font-semibold">{statsScreen.label}</span>
+            <Button
+              onClick={() => handleStatsStep(1)}
+              variant="outline"
+              title="Next stat"
+              aria-label="Next stat"
+            >
+              ▶
+            </Button>
           </div>
-          <span className="w-12 text-right text-sm">{hunger}%</span>
-        </div>
-      </div>
-      <div className="mb-2">
-        <div className="flex items-center">
-          <span className="w-24 flex-shrink-0 whitespace-nowrap">💧 Thirst</span>
-          <div className="mx-2 flex-grow">
-            <Progress value={thirst} className="w-full" />
-          </div>
-          <span className="w-12 text-right text-sm">{thirst}%</span>
-        </div>
-      </div>
-      <div className="mb-2">
-        <div className="flex items-center">
-          <span className="w-24 flex-shrink-0 whitespace-nowrap">😄 Happy</span>
-          <div className="mx-2 flex-grow">
-            <Progress value={happiness} className="w-full" />
-          </div>
-          <span className="w-12 text-right text-sm">{happiness}%</span>
-        </div>
-      </div>
-      <div className="mb-2">
-        <div className="flex items-center">
-          <span className="w-24 flex-shrink-0 whitespace-nowrap">⚡ Energy</span>
-          <div className="mx-2 flex-grow">
-            <Progress value={energy} className="w-full" />
-          </div>
-          <span className="w-12 text-right text-sm">{energy}%</span>
-        </div>
-      </div>
-      <div className="mb-2">
-        <div className="flex items-center">
-          <span className="w-24 flex-shrink-0 whitespace-nowrap">❤️ Health</span>
-          <div className="mx-2 flex-grow">
-            <Progress value={health} className="w-full" />
-          </div>
-          <span className="w-12 text-right text-sm">{health}%</span>
-        </div>
-      </div>
-      <div className="mb-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <span className="w-32 whitespace-nowrap">📚 Discipline</span>
-            <div className="mx-2 flex-grow">
-              <span className="text-sm">{discipline}</span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between gap-1">
-            <span className="w-20 whitespace-nowrap">💡 Light</span>
-            <span className="w-10 text-right text-sm">
-              <span className="bg-gray-100 p-1">{isLightOn ? "ON" : "OFF"}</span>
-            </span>
+          <div className="flex justify-center">
+            <Button
+              onClick={handleStatsExit}
+              variant="secondary"
+              title="Exit stats (Esc)"
+              aria-label="Exit stats"
+              className="px-6 font-mono"
+            >
+              ESC
+            </Button>
           </div>
         </div>
-      </div>
-      <div className="mb-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <span className="w-52 whitespace-nowrap">🌡️ Ambient Temperature</span>
-            <div className="mx-2 flex-grow">
-              <span className="text-sm">{ambientTemperature}°C</span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between gap-1">
-            <span className="w-16 whitespace-nowrap">🌬️ A/C</span>
-            <span className="w-10 text-right text-sm">
-              <span className="bg-gray-100 p-1">
-                {isAirConditionerOn ? "ON" : "OFF"}
-              </span>
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="mb-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <span className="w-20 whitespace-nowrap">🎂 Age</span>
-            <div className="mx-2 flex-grow">
-              <span className="text-sm">{Math.floor(age)} days</span>
-            </div>
-          </div>
-          <div className="flex items-center">
-            <span className="w-20 whitespace-nowrap">⚖️ Weight</span>
-            <div className="mx-2 flex-grow">
-              <span className="text-sm">{weight.toFixed(1)} kg</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      {isRpsMode ? (
+      ) : isRpsMode ? (
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-2">
             {RPS_MOVES.map((move) => (
@@ -982,6 +1037,14 @@ export default function Pet() {
           </Button>
           <Button onClick={handleToggleLight} disabled={isDead || isInAction}>
             💡
+          </Button>
+          <Button
+            onClick={handleStatsOpen}
+            disabled={isInAction}
+            title="Stats"
+            aria-label="Stats"
+          >
+            📊
           </Button>
           <Button onClick={handleToggleSound} disabled={isDead || isInAction}>
             {isSoundEnabled ? "🔊" : "🔇"}
