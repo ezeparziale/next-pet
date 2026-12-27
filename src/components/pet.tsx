@@ -20,7 +20,6 @@ import {
   RPS_OUTCOME_LABEL,
   RPS_OUTCOME_STATE,
   RPS_REACTION_MS,
-  RPS_STAT_EFFECTS,
   type RpsMove,
   type RpsRoundResult,
 } from "@/lib/rps"
@@ -51,8 +50,6 @@ const INTERVAL_MS_5_MINUTES = 300000
 const HATCH_MS = 10000
 const FRAME_TICK_MS = 1000
 const DRINK_WATER_MS = 10000
-
-const formatDelta = (value: number): string => (value > 0 ? `+${value}` : `${value}`)
 
 const FILL_UNITS = 4
 
@@ -832,8 +829,6 @@ export default function Pet() {
     }
   }, [isDirty, isSick, isHot, isCold, hunger, thirst, isDead, playSound])
 
-  const rpsEffects = rpsResult ? RPS_STAT_EFFECTS[rpsResult.outcome] : null
-
   if (!isMounted) return <PetSkeleton />
 
   return (
@@ -881,17 +876,10 @@ export default function Pet() {
           </div>
         ) : isRpsMode ? (
           <div className="mt-1 min-h-9 text-center">
-            {rpsPhase === "reaction" && rpsResult && rpsEffects ? (
-              <>
-                <p role="status" aria-live="polite" className="text-sm font-semibold">
-                  {RPS_OUTCOME_LABEL[rpsResult.outcome]}
-                </p>
-                <p className="text-xs text-gray-600">
-                  Happiness {formatDelta(rpsEffects.happiness)} · Energy{" "}
-                  {formatDelta(rpsEffects.energy)} · XP{" "}
-                  {formatDelta(rpsEffects.experience)}
-                </p>
-              </>
+            {rpsPhase === "reaction" && rpsResult ? (
+              <p role="status" aria-live="polite" className="text-sm font-semibold">
+                {RPS_OUTCOME_LABEL[rpsResult.outcome]}
+              </p>
             ) : (
               <span className="text-sm text-gray-600">Rock, paper, scissors</span>
             )}
