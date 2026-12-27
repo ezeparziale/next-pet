@@ -1,6 +1,8 @@
-import { useState } from "react"
+import { useSyncExternalStore } from "react"
 
-const detectOS = () => {
+type OperatingSystem = "Windows" | "MacOS" | "Linux" | "Android" | "iOS" | "Unknown"
+
+const detectOS = (): OperatingSystem => {
   if (typeof window === "undefined") {
     return "Unknown"
   }
@@ -13,10 +15,13 @@ const detectOS = () => {
   return "Unknown"
 }
 
+const subscribe = () => () => {}
+const getServerSnapshot = (): OperatingSystem => "Unknown"
+
 export function useOperatingSystem() {
-  const [os] = useState<"Windows" | "MacOS" | "Linux" | "Android" | "iOS" | "Unknown">(
-    detectOS,
-  )
+  // Use a server snapshot during SSR/hydration so the first client render
+  // matches the server HTML; React then re-renders with the detected OS.
+  const os = useSyncExternalStore(subscribe, detectOS, getServerSnapshot)
 
   return {
     os,
