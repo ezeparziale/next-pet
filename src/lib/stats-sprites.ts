@@ -5,7 +5,8 @@
  * - Thirst: 7x7 glass, empty outline and full fill.
  * - Mood: 15x15 round face; the last frame ("happy") adds sparkles on the full screen.
  * - Study: 12x9 card with graduation cap; the face changes with the grade
- *   tier (happy for A, neutral for B/C, sad for D/F) and the grade letter changes.
+ *   tier (happy for A, neutral for B/C, sad for D, anguished for E/F) and the
+ *   grade letter changes.
  * - Weight/age: 26kg readout + 10x8 face icon + age digit.
  * - Temperature: thermometer with mercury level plus "25°C" readout.
  */
@@ -28,11 +29,12 @@ export const STUDY_GRADES = [
   "C",
   "D+",
   "D",
+  "E+",
   "E",
   "F",
 ] as const
 export type StudyGrade = (typeof STUDY_GRADES)[number]
-export type StudyFace = "happy" | "neutral" | "sad"
+export type StudyFace = "happy" | "neutral" | "sad" | "anguished"
 
 const toPixels = (rows: readonly string[]): number[][] => {
   const width = rows[0]?.length ?? 0
@@ -227,6 +229,7 @@ const HAPPY_SPARKLES: readonly Pixel[] = [
 // - A+ (super happy): eyes one row higher and a wide two-row open grin.
 // - C+ (neutral): single-pixel eyes and a straight four-pixel mouth.
 // - D+ (sad): two-pixel bar eyes and the same straight four-pixel mouth.
+// - E+ (anguished): two-pixel bar eyes one row higher plus an upside-down U mouth.
 const STUDY_CARD_HAPPY = toPixels([
   "###########.",
   "..######...#",
@@ -263,10 +266,23 @@ const STUDY_CARD_SAD = toPixels([
   "..######....",
 ])
 
+const STUDY_CARD_ANGUISHED = toPixels([
+  "###########.",
+  "..######...#",
+  ".#......#..#",
+  "#.##..##.#.#",
+  "#........#..",
+  "#..####..#..",
+  "#..#..#..#..",
+  ".#......#...",
+  "..######....",
+])
+
 export const STUDY_FACES: Record<StudyFace, number[][]> = {
   happy: STUDY_CARD_HAPPY,
   neutral: STUDY_CARD_NEUTRAL,
   sad: STUDY_CARD_SAD,
+  anguished: STUDY_CARD_ANGUISHED,
 }
 
 export const STUDY_FACE_BY_GRADE: Record<StudyGrade, StudyFace> = {
@@ -278,8 +294,9 @@ export const STUDY_FACE_BY_GRADE: Record<StudyGrade, StudyFace> = {
   C: "neutral",
   "D+": "sad",
   D: "sad",
-  E: "sad",
-  F: "sad",
+  "E+": "anguished",
+  E: "anguished",
+  F: "anguished",
 }
 
 export const studyFaceFor = (grade: StudyGrade): StudyFace => STUDY_FACE_BY_GRADE[grade]

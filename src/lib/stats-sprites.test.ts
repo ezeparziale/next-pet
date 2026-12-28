@@ -154,12 +154,10 @@ test("study: every grade has its own glyph bitmap", () => {
 })
 
 test("study: face expression follows the grade tier", () => {
-  const { happy, neutral, sad } = STATS_SPRITES.study.faces
-  assert.equal(
-    new Set([happy, neutral, sad].map((frame) => JSON.stringify(frame))).size,
-    3,
-  )
-  for (const frame of [happy, neutral, sad]) {
+  const { happy, neutral, sad, anguished } = STATS_SPRITES.study.faces
+  const faces = [happy, neutral, sad, anguished]
+  assert.equal(new Set(faces.map((frame) => JSON.stringify(frame))).size, 4)
+  for (const frame of faces) {
     assertBitmap(frame, 12, 9)
     for (let x = 0; x <= 10; x++) assert.equal(frame[0][x], 1)
     for (let y = 1; y <= 3; y++) assert.equal(frame[y][11], 1)
@@ -186,27 +184,39 @@ test("study: face expression follows the grade tier", () => {
   assert.deepEqual(sad[5], neutral[5])
   for (let x = 3; x <= 6; x++) assert.equal(sad[6][x], 1)
 
+  // E+ (anguished): two-wide bar eyes one row higher plus an upside-down U mouth.
+  for (const x of [2, 3, 6, 7]) assert.equal(anguished[3][x], 1)
+  for (let x = 1; x <= 8; x++) assert.equal(anguished[4][x], 0)
+  for (let x = 3; x <= 6; x++) assert.equal(anguished[5][x], 1)
+  for (const x of [3, 6]) assert.equal(anguished[6][x], 1)
+  for (const x of [4, 5]) assert.equal(anguished[6][x], 0)
+
   for (const grade of ["A+", "A"] as const) {
     assert.equal(studyFaceFor(grade), "happy")
   }
   for (const grade of ["B+", "B", "C+", "C"] as const) {
     assert.equal(studyFaceFor(grade), "neutral")
   }
-  for (const grade of ["D+", "D", "E", "F"] as const) {
+  for (const grade of ["D+", "D"] as const) {
     assert.equal(studyFaceFor(grade), "sad")
+  }
+  for (const grade of ["E+", "E", "F"] as const) {
+    assert.equal(studyFaceFor(grade), "anguished")
   }
 
   // Composed screens place the matching face left and the grade bottom-right.
   const cases = [
-    ["A+", happy, 3, 5],
-    ["C+", neutral, 4, 5],
-    ["D+", sad, 4, 5],
+    ["A+", happy],
+    ["C+", neutral],
+    ["D+", sad],
+    ["E+", anguished],
   ] as const
-  for (const [grade, face, eyeRow, mouthRow] of cases) {
+  for (const [grade, face] of cases) {
     const screen = composeStudyScreen(grade)
     assertBitmap(screen, STATS_SCREEN_WIDTH, STATS_SCREEN_HEIGHT)
-    assert.deepEqual(screen[eyeRow].slice(0, 12), face[eyeRow])
-    assert.deepEqual(screen[mouthRow].slice(0, 12), face[mouthRow])
+    for (let y = 0; y < 9; y++) {
+      assert.deepEqual(screen[y].slice(0, 12), face[y])
+    }
     assert.deepEqual(screen[9].slice(12, 19), STUDY_GRADE_SPRITES[grade][0])
   }
 })
