@@ -86,10 +86,26 @@ test("mood faces: 4 distinct expressions on the same 15x15 head", () => {
     [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
   )
 
-  // Grumpy, sad and content keep the dot eyes at (5,5) and (9,5).
-  for (const mood of ["grumpy", "sad", "content"] as const) {
-    assert.equal(STATS_SPRITES.mood[mood][5][5], 1)
-    assert.equal(STATS_SPRITES.mood[mood][5][9], 1)
+  // Grumpy keeps the dot eyes at (5,5) and (9,5).
+  assert.equal(STATS_SPRITES.mood.grumpy[5][5], 1)
+  assert.equal(STATS_SPRITES.mood.grumpy[5][9], 1)
+
+  // Sad uses two-wide bar eyes at row 5 and a deep three-row frown.
+  for (const x of [4, 5, 9, 10]) assert.equal(STATS_SPRITES.mood.sad[5][x], 1)
+  for (const x of [3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+    assert.equal(STATS_SPRITES.mood.sad[7][x], 1)
+  }
+  for (const x of [2, 12]) {
+    assert.equal(STATS_SPRITES.mood.sad[8][x], 1)
+    assert.equal(STATS_SPRITES.mood.sad[9][x], 1)
+  }
+
+  // Content uses single dot eyes one row lower plus a straight mouth.
+  assert.equal(STATS_SPRITES.mood.content[6][5], 1)
+  assert.equal(STATS_SPRITES.mood.content[6][9], 1)
+  assert.equal(STATS_SPRITES.mood.content[5][5], 0)
+  for (let x = 2; x <= 12; x++) {
+    assert.equal(STATS_SPRITES.mood.content[8][x], 1)
   }
 
   // Happy (last frame) has closed "^ ^" eyes and a big filled open grin.

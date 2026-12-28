@@ -136,19 +136,29 @@ const FACE_GRUMPY = face([
   [12, 9],
 ])
 
-const FACE_SAD = face([
-  // Medium frown, no brows.
-  ...horizontal(6, 8, 8),
-  [4, 9],
-  [5, 9],
-  [9, 9],
-  [10, 9],
-])
+const FACE_SAD = face(
+  [
+    // Two-wide bar eyes and a deep, three-row frown.
+    [4, 5],
+    [5, 5],
+    [9, 5],
+    [10, 5],
+    ...horizontal(3, 11, 7),
+    ...horizontal(2, 12, 8),
+    ...horizontal(2, 12, 9),
+  ],
+  false,
+)
 
-const FACE_CONTENT = face([
-  // Reference example: straight mouth across the face.
-  ...horizontal(2, 12, 8),
-])
+const FACE_CONTENT = face(
+  [
+    // Single dot eyes one row lower plus a straight mouth across the face.
+    [5, 6],
+    [9, 6],
+    ...horizontal(2, 12, 8),
+  ],
+  false,
+)
 
 // Happy (last mood frame): closed smiling eyes (^ ^) and a big open grin.
 const FACE_HAPPY = face(
