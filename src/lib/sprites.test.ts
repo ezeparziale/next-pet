@@ -84,8 +84,8 @@ test("baby_2 angry sprite: 2 different frames of 20x16", () => {
   assert.equal(unique, 2)
 })
 
-test("festejo sprite: 2 distinct frames of 20x16", () => {
-  const frames = SPRITES.festejo
+test("celebration sprite: 2 distinct frames of 20x16", () => {
+  const frames = SPRITES.celebration
   assert.equal(frames.length, 2)
   for (const frame of frames) {
     assert.equal(frame.length, 16)
