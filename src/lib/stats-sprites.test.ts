@@ -13,6 +13,7 @@ import {
   STATS_SPRITES,
   STUDY_GRADE_SPRITES,
   STUDY_GRADES,
+  studyFaceFor,
 } from "./stats-sprites.ts"
 
 const pixelCount = (frame: number[][]): number =>
@@ -128,7 +129,7 @@ test("mood faces: 4 distinct expressions on the same 15x15 head", () => {
   assert.deepEqual(happy[11].slice(5, 10), [1, 1, 1, 1, 1])
 })
 
-test("study: card is fixed and every grade has its own glyph bitmap", () => {
+test("study: every grade has its own glyph bitmap", () => {
   const card = STATS_SPRITES.study.card
   assert.ok(pixelCount(card) > 0)
   // Cap board (top row) spans cols 0..10 and the tassel hangs at col 11.
@@ -150,6 +151,64 @@ test("study: card is fixed and every grade has its own glyph bitmap", () => {
     [1, 0, 1],
     [1, 1, 1],
   ])
+})
+
+test("study: face expression follows the grade tier", () => {
+  const { happy, neutral, sad } = STATS_SPRITES.study.faces
+  assert.equal(
+    new Set([happy, neutral, sad].map((frame) => JSON.stringify(frame))).size,
+    3,
+  )
+  for (const frame of [happy, neutral, sad]) {
+    assertBitmap(frame, 12, 9)
+    for (let x = 0; x <= 10; x++) assert.equal(frame[0][x], 1)
+    for (let y = 1; y <= 3; y++) assert.equal(frame[y][11], 1)
+    // Shared outline: row 2 corners, row 7 sides and bottom row 8.
+    assert.deepEqual(frame[2], neutral[2])
+    assert.deepEqual(frame[7], neutral[7])
+    assert.deepEqual(frame[8], neutral[8])
+  }
+
+  // A+ (happy): eyes one row higher and a wide two-row open grin.
+  for (const x of [3, 6]) assert.equal(happy[3][x], 1)
+  for (const x of [3, 6]) assert.equal(happy[4][x], 0)
+  for (let x = 2; x <= 7; x++) assert.equal(happy[5][x], 1)
+  for (let x = 3; x <= 6; x++) assert.equal(happy[6][x], 1)
+
+  // C+ (neutral): single-pixel eyes on row 4 and a straight mouth.
+  for (const x of [3, 6]) assert.equal(neutral[4][x], 1)
+  for (const x of [3, 6]) assert.equal(neutral[3][x], 0)
+  for (let x = 2; x <= 7; x++) assert.equal(neutral[5][x], 0)
+  for (let x = 3; x <= 6; x++) assert.equal(neutral[6][x], 1)
+
+  // D+ (sad): two-wide bar eyes on row 4 and the same straight mouth.
+  for (const x of [2, 3, 6, 7]) assert.equal(sad[4][x], 1)
+  assert.deepEqual(sad[5], neutral[5])
+  for (let x = 3; x <= 6; x++) assert.equal(sad[6][x], 1)
+
+  for (const grade of ["A+", "A"] as const) {
+    assert.equal(studyFaceFor(grade), "happy")
+  }
+  for (const grade of ["B+", "B", "C+", "C"] as const) {
+    assert.equal(studyFaceFor(grade), "neutral")
+  }
+  for (const grade of ["D+", "D", "E", "F"] as const) {
+    assert.equal(studyFaceFor(grade), "sad")
+  }
+
+  // Composed screens place the matching face left and the grade bottom-right.
+  const cases = [
+    ["A+", happy, 3, 5],
+    ["C+", neutral, 4, 5],
+    ["D+", sad, 4, 5],
+  ] as const
+  for (const [grade, face, eyeRow, mouthRow] of cases) {
+    const screen = composeStudyScreen(grade)
+    assertBitmap(screen, STATS_SCREEN_WIDTH, STATS_SCREEN_HEIGHT)
+    assert.deepEqual(screen[eyeRow].slice(0, 12), face[eyeRow])
+    assert.deepEqual(screen[mouthRow].slice(0, 12), face[mouthRow])
+    assert.deepEqual(screen[9].slice(12, 19), STUDY_GRADE_SPRITES[grade][0])
+  }
 })
 
 test("temperature screen: thermometer on the left and °C readout on the right", () => {

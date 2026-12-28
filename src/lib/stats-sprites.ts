@@ -4,7 +4,8 @@
  * - Hunger: 8x6 full rice plate (dome + bowl) and 8x3 empty bowl.
  * - Thirst: 7x7 glass, empty outline and full fill.
  * - Mood: 15x15 round face; the last frame ("happy") adds sparkles on the full screen.
- * - Study: 12x9 card with graduation cap; the grade letter changes.
+ * - Study: 12x9 card with graduation cap; the face changes with the grade
+ *   tier (happy for A, neutral for B/C, sad for D/F) and the grade letter changes.
  * - Weight/age: 26kg readout + 10x8 face icon + age digit.
  * - Temperature: thermometer with mercury level plus "25°C" readout.
  */
@@ -18,8 +19,20 @@ export type MoodTier = "grumpy" | "sad" | "content" | "happy"
 export type StudyLetter = "A" | "B" | "C" | "D" | "E" | "F"
 export type StudySign = "+" | "-" | ""
 
-export const STUDY_GRADES = ["A+", "A", "B+", "B", "C+", "C", "D", "E", "F"] as const
+export const STUDY_GRADES = [
+  "A+",
+  "A",
+  "B+",
+  "B",
+  "C+",
+  "C",
+  "D+",
+  "D",
+  "E",
+  "F",
+] as const
 export type StudyGrade = (typeof STUDY_GRADES)[number]
+export type StudyFace = "happy" | "neutral" | "sad"
 
 const toPixels = (rows: readonly string[]): number[][] => {
   const width = rows[0]?.length ?? 0
@@ -210,7 +223,23 @@ const HAPPY_SPARKLES: readonly Pixel[] = [
 ]
 
 // Study: 12x9 card (10-wide face + graduation cap board and tassel).
-const STUDY_CARD = toPixels([
+// The outline is shared; the reference photos show three expressions:
+// - A+ (super happy): eyes one row higher and a wide two-row open grin.
+// - C+ (neutral): single-pixel eyes and a straight four-pixel mouth.
+// - D+ (sad): two-pixel bar eyes and the same straight four-pixel mouth.
+const STUDY_CARD_HAPPY = toPixels([
+  "###########.",
+  "..######...#",
+  ".#......#..#",
+  "#..#..#..#.#",
+  "#........#..",
+  "#.######.#..",
+  "#..####..#..",
+  ".#......#...",
+  "..######....",
+])
+
+const STUDY_CARD_NEUTRAL = toPixels([
   "###########.",
   "..######...#",
   ".#......#..#",
@@ -221,6 +250,39 @@ const STUDY_CARD = toPixels([
   ".#......#...",
   "..######....",
 ])
+
+const STUDY_CARD_SAD = toPixels([
+  "###########.",
+  "..######...#",
+  ".#......#..#",
+  "#........#.#",
+  "#.##..##.#..",
+  "#........#..",
+  "#..####..#..",
+  ".#......#...",
+  "..######....",
+])
+
+export const STUDY_FACES: Record<StudyFace, number[][]> = {
+  happy: STUDY_CARD_HAPPY,
+  neutral: STUDY_CARD_NEUTRAL,
+  sad: STUDY_CARD_SAD,
+}
+
+export const STUDY_FACE_BY_GRADE: Record<StudyGrade, StudyFace> = {
+  "A+": "happy",
+  A: "happy",
+  "B+": "neutral",
+  B: "neutral",
+  "C+": "neutral",
+  C: "neutral",
+  "D+": "sad",
+  D: "sad",
+  E: "sad",
+  F: "sad",
+}
+
+export const studyFaceFor = (grade: StudyGrade): StudyFace => STUDY_FACE_BY_GRADE[grade]
 
 // Study grade glyphs: 3x5 letters, 3x3 signs, grades 7x5 when a sign is present.
 const LETTER_A = toPixels(["###", "#.#", "###", "#.#", "#.#"])
@@ -419,7 +481,7 @@ export const STATS_SPRITES: {
   hunger: Record<StatFill, number[][]>
   thirst: Record<StatFill, number[][]>
   mood: Record<MoodTier, number[][]>
-  study: { card: number[][] }
+  study: { card: number[][]; faces: Record<StudyFace, number[][]> }
   weightAge: { face: number[][] }
 } = {
   hunger: {
@@ -437,7 +499,8 @@ export const STATS_SPRITES: {
     happy: FACE_HAPPY,
   },
   study: {
-    card: STUDY_CARD,
+    card: STUDY_CARD_NEUTRAL,
+    faces: STUDY_FACES,
   },
   weightAge: {
     face: WEIGHT_AGE_FACE,
@@ -500,10 +563,10 @@ export const composeMoodScreen = (mood: MoodTier): number[][] => {
   return board
 }
 
-/** Card on the left and grade on the bottom right, as in the reference screen. */
+/** Grade-dependent face on the left and grade glyph on the bottom right. */
 export const composeStudyScreen = (grade: StudyGrade): number[][] => {
   const board = blankScreen()
-  placeSprite(board, STUDY_CARD, 0, 0)
+  placeSprite(board, STUDY_FACES[studyFaceFor(grade)], 0, 0)
   placeSprite(board, STUDY_GRADE_SPRITES[grade], 12, 9)
   return board
 }
