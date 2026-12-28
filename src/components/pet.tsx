@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import usePetStore from "@/stores/pet-store"
 import { Pencil } from "lucide-react"
 
+import { composeAirConditionerScreen } from "@/lib/ac-sprites"
 import { AFTERLIFE_DAYS, SPECIES_LABEL, STAGE_LABEL } from "@/lib/evolution"
 import {
   getDirtySprite,
@@ -137,6 +138,8 @@ export default function Pet() {
   const [rpsReaction, setRpsReaction] = useState<SpriteResolution | null>(null)
   const [isStatsOpen, setIsStatsOpen] = useState(false)
   const [statsIndex, setStatsIndex] = useState(0)
+  const [isAcMenuOpen, setIsAcMenuOpen] = useState(false)
+  const [acSelectedOn, setAcSelectedOn] = useState(false)
 
   const rpsReactionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const rpsPhaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -150,10 +153,13 @@ export default function Pet() {
     thirst,
   })
 
-  const resolvedSprite = useMemo(
-    () => resolvePetSprite(stage, species, petState),
-    [species, stage, petState],
-  )
+  const resolvedSprite = useMemo(() => {
+    // Fall back to the idle sprite if a persisted state no longer exists in the atlas.
+    const state = Object.prototype.hasOwnProperty.call(SPRITES, petState)
+      ? petState
+      : getIdleSprite(stage)
+    return resolvePetSprite(stage, species, state)
+  }, [species, stage, petState])
 
   const rpsScreen = useMemo(() => {
     if (!isRpsMode) return null
@@ -208,6 +214,11 @@ export default function Pet() {
   )
 
   const statsScreen = statsScreens[statsIndex % statsScreens.length] ?? statsScreens[0]
+
+  const acScreen = useMemo(
+    () => (isAcMenuOpen ? composeAirConditionerScreen(acSelectedOn) : null),
+    [acSelectedOn, isAcMenuOpen],
+  )
 
   const handleStatsStep = useCallback(
     (delta: number) => {
@@ -322,8 +333,6 @@ export default function Pet() {
       setPetState("angry")
     } else if (isDirty && petState != "baby_shower") {
       setPetState(getDirtySprite(stage))
-    } else if (petState === "playing") {
-      setPetState("playing")
     }
   }, [
     isDead,
@@ -342,6 +351,61 @@ export default function Pet() {
   useEffect(() => {
     updatePetState()
   }, [updatePetState])
+
+  const handleAcStep = useCallback(() => {
+    setAcSelectedOn((current) => !current)
+  }, [])
+
+  const handleAcOpen = useCallback(() => {
+    setAcSelectedOn(isAirConditionerOn)
+    setIsAcMenuOpen(true)
+  }, [isAirConditionerOn])
+
+  const handleAcExit = useCallback(() => {
+    setIsAcMenuOpen(false)
+  }, [])
+
+  const handleAcConfirm = useCallback(() => {
+    if (acSelectedOn !== isAirConditionerOn) {
+      toggleAirConditioner()
+      playSound("toggle_air_conditioner")
+      updateStatsTemp()
+      updatePetState()
+    }
+    setIsAcMenuOpen(false)
+  }, [
+    acSelectedOn,
+    isAirConditionerOn,
+    toggleAirConditioner,
+    playSound,
+    updateStatsTemp,
+    updatePetState,
+  ])
+
+  useEffect(() => {
+    if (!isAcMenuOpen) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "ArrowRight" ||
+        event.key === "ArrowDown" ||
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowUp"
+      ) {
+        event.preventDefault()
+        handleAcStep()
+      } else if (event.key === "Enter") {
+        event.preventDefault()
+        handleAcConfirm()
+      } else if (event.key === "Escape") {
+        event.preventDefault()
+        handleAcExit()
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [handleAcConfirm, handleAcExit, handleAcStep, isAcMenuOpen])
 
   useEffect(() => {
     if (petState === "angel" || petState === "demon") {
@@ -364,7 +428,7 @@ export default function Pet() {
       "studying",
       "discipline",
       "sleeping",
-      "playing",
+      "celebration",
     ]
 
     const isStateExcluded = excludedStates.includes(petState)
@@ -496,6 +560,10 @@ export default function Pet() {
       setPetState(RPS_OUTCOME_STATE[result.outcome])
       playSound(result.outcome === "win" ? "rps_win" : "rps_lose")
       rpsReactionTimeoutRef.current = setTimeout(() => {
+        rpsReactionTimeoutRef.current = null
+        setRpsPhase("select")
+        setRpsResult(null)
+        setRpsReaction(null)
         setPetState(getIdleState())
         setIsInAction(false)
       }, RPS_REACTION_MS)
@@ -545,7 +613,12 @@ export default function Pet() {
   }
 
   const handleRpsChoose = (move: RpsMove) => {
-    if (isDead || rpsPhase === "hands") return
+    if (isDead || rpsPhase !== "select") return
+
+    if (rpsReactionTimeoutRef.current) {
+      clearTimeout(rpsReactionTimeoutRef.current)
+      rpsReactionTimeoutRef.current = null
+    }
 
     const round = playRps(move)
     clearRpsPhaseTimeout()
@@ -738,6 +811,8 @@ export default function Pet() {
     setIsRpsMode(false)
     setIsStatsOpen(false)
     setStatsIndex(0)
+    setIsAcMenuOpen(false)
+    setAcSelectedOn(false)
     setRpsPhase("select")
     setRpsResult(null)
     setRpsReaction(null)
@@ -771,7 +846,7 @@ export default function Pet() {
     setIsInAction(true)
     play()
     setFrame(0)
-    setPetStateWithSound("playing")
+    setPetStateWithSound("celebration")
     setTimeout(() => {
       setPetState(getIdleState())
       setIsInAction(false)
@@ -787,16 +862,6 @@ export default function Pet() {
       setPetState(getIdleState())
       setIsInAction(false)
     }, 2000)
-  }
-
-  const handleAirConditioner = () => {
-    setIsInAction(true)
-    toggleAirConditioner()
-    setFrame(0)
-    playSound("toggle_air_conditioner")
-    updateStatsTemp()
-    updatePetState()
-    setIsInAction(false)
   }
 
   const handleToggleLight = () => {
@@ -865,9 +930,15 @@ export default function Pet() {
           frame={frame}
           isLightOn={isLightOn}
           evolution={resolvedSprite.evolution}
-          pixels={isStatsOpen ? statsScreen.frame : rpsScreen}
+          pixels={isAcMenuOpen ? acScreen : isStatsOpen ? statsScreen.frame : rpsScreen}
         />
-        {isStatsOpen ? (
+        {isAcMenuOpen ? (
+          <div className="mt-1 min-h-9 text-center">
+            <span className="text-sm text-gray-600">
+              Air conditioner · {acSelectedOn ? "On" : "OFF"}
+            </span>
+          </div>
+        ) : isStatsOpen ? (
           <div className="mt-1 min-h-9 text-center">
             <span className="text-sm text-gray-600">
               Stats · {statsScreen.label} ({(statsIndex % statsScreens.length) + 1}/
@@ -903,7 +974,49 @@ export default function Pet() {
           </>
         )}
       </div>
-      {isStatsOpen ? (
+      {isAcMenuOpen ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              onClick={handleAcStep}
+              variant="outline"
+              title="Previous option"
+              aria-label="Previous option"
+            >
+              ◀
+            </Button>
+            <span className="text-sm font-semibold">{acSelectedOn ? "On" : "OFF"}</span>
+            <Button
+              onClick={handleAcStep}
+              variant="outline"
+              title="Next option"
+              aria-label="Next option"
+            >
+              ▶
+            </Button>
+          </div>
+          <div className="flex justify-center gap-2">
+            <Button
+              onClick={handleAcConfirm}
+              variant="secondary"
+              title="Confirm (Enter)"
+              aria-label="Confirm air conditioner"
+              className="px-5 font-mono"
+            >
+              ENTER
+            </Button>
+            <Button
+              onClick={handleAcExit}
+              variant="secondary"
+              title="Back home (Esc)"
+              aria-label="Back home"
+              className="px-5 font-mono"
+            >
+              ESC
+            </Button>
+          </div>
+        </div>
+      ) : isStatsOpen ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <Button
@@ -947,7 +1060,7 @@ export default function Pet() {
                     ? "default"
                     : "outline"
                 }
-                disabled={isDead || rpsPhase === "hands"}
+                disabled={isDead || rpsPhase !== "select"}
                 onMouseEnter={() => setRpsPreviewMove(move)}
                 onFocus={() => setRpsPreviewMove(move)}
                 onClick={() => handleRpsChoose(move)}
@@ -1014,7 +1127,12 @@ export default function Pet() {
           <Button onClick={handleShower} disabled={isDead || isInAction}>
             🚿
           </Button>
-          <Button onClick={handleAirConditioner} disabled={isDead || isInAction}>
+          <Button
+            onClick={handleAcOpen}
+            disabled={isDead || isInAction}
+            title="Air conditioner"
+            aria-label="Air conditioner"
+          >
             🌬️
           </Button>
           <Button onClick={handleStudy} disabled={isDead || isInAction}>
