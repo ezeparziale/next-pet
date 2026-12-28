@@ -117,6 +117,36 @@ test("hand sprites: 6 non-empty unique 16x16 variants", () => {
   assert.equal(serialized.size, 6)
 })
 
+test("human scissors hand matches the reference V-finger gesture", () => {
+  const expected = [
+    "................",
+    "................",
+    "................",
+    "..##............",
+    ".#..#...........",
+    ".....#####......",
+    ".........#......",
+    ".....####.......",
+    ".........#......",
+    ".....#####......",
+    ".....#..........",
+    "##...#..........",
+    ".####...........",
+    "................",
+    "................",
+    "................",
+  ]
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      assert.equal(
+        RPS_HAND_SPRITES.human.scissors[y][x],
+        expected[y][x] === "#" ? 1 : 0,
+        `human.scissors[${y}][${x}]`,
+      )
+    }
+  }
+})
+
 test("human + dino composition: 9 unique fixed 20x16 boards", () => {
   const serialized = new Set<string>()
 
