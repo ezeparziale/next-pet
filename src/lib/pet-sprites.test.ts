@@ -5,6 +5,7 @@ import type { EvolutionStage, Species } from "./evolution.ts"
 import {
   COSMETIC_STATES,
   getDirtySprite,
+  getEvolutionDisciplineFrames,
   getEvolutionNoFrames,
   getIdleSprite,
   getSpriteFrames,
@@ -57,7 +58,7 @@ test("cosmetic actions in branch stages use the evolved body", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       for (const state of COSMETIC_STATES) {
-        if (state === "no") continue
+        if (state === "no" || state === "discipline") continue
         const { sprite, evolution } = resolvePetSprite(stage, species, state)
         assert.equal(sprite, state)
         assert.deepEqual(
@@ -81,6 +82,32 @@ test("no gesture in branch stages uses dedicated art when available, else idle",
       const dedicated = getEvolutionNoFrames(species, stage)
       if (species === "brontosaurus" && (stage === "stage_3" || stage === "stage_4")) {
         assert.ok(dedicated, `brontosaurus.${stage} dedicated no frames`)
+        assert.deepEqual(frames, dedicated)
+        assert.equal(frames.length, 2)
+        assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+      } else {
+        assert.equal(dedicated, null, `${species}.${stage} has no dedicated art yet`)
+        assert.deepEqual(frames, SPRITES.evolution[species][stage])
+      }
+    }
+  }
+})
+
+test("discipline in branch stages uses dedicated art when available, else idle", () => {
+  for (const species of SPECIES) {
+    for (const stage of BRANCH_STAGES) {
+      const resolution = resolvePetSprite(stage, species, "discipline")
+      assert.equal(resolution.sprite, "discipline")
+      assert.deepEqual(resolution.evolution, {
+        species,
+        stage,
+        action: "discipline",
+      })
+
+      const frames = getSpriteFrames(resolution)
+      const dedicated = getEvolutionDisciplineFrames(species, stage)
+      if (species === "brontosaurus" && stage === "stage_3") {
+        assert.ok(dedicated, `brontosaurus.${stage} dedicated discipline frames`)
         assert.deepEqual(frames, dedicated)
         assert.equal(frames.length, 2)
         assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)

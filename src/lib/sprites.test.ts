@@ -319,6 +319,70 @@ test("brontosaurus stage_4 no gesture alternates its two reference frames", () =
   )
 })
 
+test("brontosaurus stage_3 discipline alternates its two reference frames", () => {
+  const frames = SPRITES.evolutionDiscipline.brontosaurus.stage_3
+  assert.equal(frames.length, 2)
+  for (const frame of frames) {
+    assert.equal(frame.length, 16)
+    for (const row of frame) assert.equal(row.length, 20)
+    assert.equal(
+      frame.findLastIndex((row) => row.includes(1)),
+      15,
+    )
+  }
+  assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+
+  assert.equal(
+    ascii(frames[0]),
+    [
+      "..#######....##.....",
+      ".#.......####..#....",
+      "#.......#......####.",
+      "#.##..##.###........",
+      "#.......#...........",
+      "#...##...###........",
+      "#.......#...........",
+      ".#.......###........",
+      "..##....#.......###.",
+      "...#.....#######....",
+      "..##.........#......",
+      "..#..........##.....",
+      "..#...........###...",
+      "..#..#..........##..",
+      "..#..#..##..######..",
+      "...##.###.###.......",
+    ].join("\n"),
+    "discipline frame 1 (reference frame 1)",
+  )
+  assert.equal(
+    ascii(frames[1]),
+    [
+      "..#######...........",
+      ".#.......#..........",
+      "#.........#...##....",
+      "#.##..##..####..#...",
+      "#........#......###.",
+      "#..####...###.......",
+      "#........#..........",
+      ".#........###.......",
+      "..##.....#..........",
+      "...#......###.......",
+      "..##.....#.......##.",
+      "..#.......#######...",
+      "..#.............##..",
+      "..#..#........###...",
+      "..#..#..##..###.....",
+      "...##.###.###.......",
+    ].join("\n"),
+    "discipline frame 2 (reference frame 2)",
+  )
+})
+
 test("evolution idle: symmetric sway (B=A+1, D=A-1) with no vertical movement", () => {
   for (const species of SWAY_SPECIES) {
     for (const stage of STAGES) {
