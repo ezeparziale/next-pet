@@ -17,12 +17,11 @@ export interface EvolutionDisplay {
 
 /**
  * "Cosmetic" actions/states: the pet shows its species+stage body.
- * Includes idle, playing, eating, drinking, studying, discipline and the "no" gesture.
+ * Includes idle, eating, drinking, studying, discipline and the "no" gesture.
  */
 export const COSMETIC_STATES = [
   "baby_1",
   "baby_2",
-  "playing",
   "eating_1",
   "eating_hamburger",
   "eating_ice_cream",
