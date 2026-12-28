@@ -17,6 +17,7 @@ import {
   RPS_MOVES,
   RPS_OUTCOME_LABEL,
   RPS_OUTCOME_STATE,
+  RPS_REACTION_MS,
   RPS_STAT_EFFECTS,
   type RpsMove,
 } from "./rps.ts"
@@ -82,8 +83,8 @@ test("stat effects: winning raises happiness; tie/loss lowers it", () => {
   }
 })
 
-test("dino reaction: happy on win, angry on tie or loss", () => {
-  assert.equal(RPS_OUTCOME_STATE.win, "playing")
+test("dino reaction: celebration on win, angry on tie or loss", () => {
+  assert.equal(RPS_OUTCOME_STATE.win, "celebration")
   assert.equal(RPS_OUTCOME_STATE.tie, "angry")
   assert.equal(RPS_OUTCOME_STATE.lose, "angry")
 })
@@ -147,6 +148,7 @@ test("human + dino composition: 9 unique fixed 20x16 boards", () => {
 
 test("centerRpsSprite fits hands and reaction into the fixed 20x16 screen", () => {
   assert.equal(RPS_HANDS_MS, 3000)
+  assert.equal(RPS_REACTION_MS, 3000)
 
   for (const move of RPS_MOVES) {
     const centered = centerRpsSprite(RPS_HAND_SPRITES.human[move])

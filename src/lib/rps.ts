@@ -36,8 +36,8 @@ export const RPS_OUTCOME_LABEL: Record<RpsOutcome, string> = {
   lose: "You win!",
 }
 
-export const RPS_OUTCOME_STATE: Record<RpsOutcome, "playing" | "angry"> = {
-  win: "playing",
+export const RPS_OUTCOME_STATE: Record<RpsOutcome, "celebration" | "angry"> = {
+  win: "celebration",
   tie: "angry",
   lose: "angry",
 }
