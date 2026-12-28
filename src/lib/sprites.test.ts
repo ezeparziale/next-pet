@@ -84,6 +84,16 @@ test("baby_2 angry sprite: 2 different frames of 20x16", () => {
   assert.equal(unique, 2)
 })
 
+test("festejo sprite: 2 distinct frames of 20x16", () => {
+  const frames = SPRITES.festejo
+  assert.equal(frames.length, 2)
+  for (const frame of frames) {
+    assert.equal(frame.length, 16)
+    assert.equal(frame[0].length, 20)
+  }
+  assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+})
+
 test("angel and demon sprites: 16x20 with expected poses", () => {
   const expected = {
     angel: { frames: 4, unique: 3 },
