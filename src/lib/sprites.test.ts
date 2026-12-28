@@ -5,13 +5,17 @@ import { SPRITES } from "./sprites.ts"
 
 const SPECIES = ["trex", "brontosaurus", "triceratops"] as const
 const STAGES = ["stage_1", "stage_2", "stage_3", "stage_4"] as const
-// All 3 species share the same idle animation: lateral sway (B=A+1, D=A-1), no vertical bob.
+// Shared idle animation is a lateral sway (B=A+1, D=A-1), no vertical bob.
+// Brontosaurus stage 3 is the exception: it alternates two reference poses (A, B, A, B).
 const SWAY_SPECIES = ["trex", "brontosaurus", "triceratops"] as const
-const EXPECTED_UNIQUE: Record<(typeof SPECIES)[number], number> = {
-  trex: 3,
-  brontosaurus: 3,
-  triceratops: 3,
-}
+const isBrontosaurusStage3 = (
+  species: (typeof SPECIES)[number],
+  stage: (typeof STAGES)[number],
+) => species === "brontosaurus" && stage === "stage_3"
+const expectedUnique = (
+  species: (typeof SPECIES)[number],
+  stage: (typeof STAGES)[number],
+) => (isBrontosaurusStage3(species, stage) ? 2 : 3)
 
 test("evolution sprites: 4 frames of 16x20 with expected unique poses", () => {
   for (const species of SPECIES) {
@@ -25,7 +29,7 @@ test("evolution sprites: 4 frames of 16x20 with expected unique poses", () => {
       const unique = new Set(frames.map((frame) => JSON.stringify(frame))).size
       assert.equal(
         unique,
-        EXPECTED_UNIQUE[species],
+        expectedUnique(species, stage),
         `${species}.${stage} unique=${unique}`,
       )
     }
@@ -138,9 +142,187 @@ test("evolution idle: intentional duplicate (frame3=frame0)", () => {
   }
 })
 
+test("brontosaurus stage_3 alternates its two reference frames (A, B, A, B)", () => {
+  const frames = SPRITES.evolution.brontosaurus.stage_3
+  assert.ok(sameFrame(frames[2], frames[0]), "frame3=frame1")
+  assert.ok(sameFrame(frames[3], frames[1]), "frame4=frame2")
+  assert.ok(!sameFrame(frames[0], frames[1]), "frame1 and frame2 differ")
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+
+  assert.equal(
+    ascii(frames[0]),
+    [
+      "....................",
+      "....................",
+      "....................",
+      ".....#####..........",
+      "....#.....#.........",
+      "...#.......#........",
+      "...#.#..#..#........",
+      "...#.......#........",
+      "...#.......#........",
+      "....##.....##.......",
+      ".....#......##......",
+      "....#........##.....",
+      "....#.........###...",
+      "....#...........#...",
+      "....#..#..#..####...",
+      ".....##.##.###......",
+    ].join("\n"),
+    "frame1 (reference frame 1)",
+  )
+  assert.equal(
+    ascii(frames[1]),
+    [
+      "....................",
+      "....................",
+      "....................",
+      ".....#####..........",
+      "....#.....#.........",
+      "...#.......#........",
+      "...#.......#........",
+      "...#.#..#..#........",
+      "...#.......#........",
+      "....##.....##.......",
+      ".....#......##......",
+      "....#........####...",
+      "....#...........#...",
+      "....#.........##....",
+      "...#..#..#..##......",
+      "....##.##.###.......",
+    ].join("\n"),
+    "frame2 (reference frame 2)",
+  )
+})
+
+test("brontosaurus stage_3 no gesture alternates its two reference frames", () => {
+  const frames = SPRITES.evolutionNo.brontosaurus.stage_3
+  assert.equal(frames.length, 2)
+  for (const frame of frames) {
+    assert.equal(frame.length, 16)
+    for (const row of frame) assert.equal(row.length, 20)
+  }
+  assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+
+  assert.equal(
+    ascii(frames[0]),
+    [
+      "....................",
+      "....................",
+      "....................",
+      ".....######.........",
+      "....#......#........",
+      "...#........#.......",
+      "...#...#....#.......",
+      "...#........#.......",
+      "...#####....#.......",
+      "...#........#.......",
+      "....##.....#........",
+      ".....#......###.....",
+      "....#.........###...",
+      "....#...........#...",
+      "....#..#..#..####...",
+      ".....##.##.###......",
+    ].join("\n"),
+    "no frame 1 (reference frame 1)",
+  )
+  assert.equal(
+    ascii(frames[1]),
+    [
+      "....................",
+      "....................",
+      "....................",
+      ".....######.........",
+      "....#......#........",
+      "...#........#.......",
+      "...#....#...#.......",
+      "...#........#.......",
+      "...#....#####.......",
+      "...#........#.......",
+      "....##.....#........",
+      ".....#......###.....",
+      "....#.........###...",
+      "....#...........#...",
+      "....#..#..#..####...",
+      ".....##.##.###......",
+    ].join("\n"),
+    "no frame 2 (reference frame 2)",
+  )
+})
+
+test("brontosaurus stage_4 no gesture alternates its two reference frames", () => {
+  const frames = SPRITES.evolutionNo.brontosaurus.stage_4
+  assert.equal(frames.length, 2)
+  for (const frame of frames) {
+    assert.equal(frame.length, 16)
+    for (const row of frame) assert.equal(row.length, 20)
+  }
+  assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+
+  assert.equal(
+    ascii(frames[0]),
+    [
+      "..######............",
+      ".#......#...........",
+      "#........#..........",
+      "#..##....#..........",
+      "#........#..........",
+      "#####....#..........",
+      "#........#..........",
+      ".#......#...........",
+      "..##.....##.........",
+      "...#......###.......",
+      "..##........##......",
+      "..#..........##.....",
+      "..#...........###...",
+      "..#..#..........##..",
+      "..#..#..##..######..",
+      "...##.###.###.......",
+    ].join("\n"),
+    "no frame 1 (reference frame 1)",
+  )
+  assert.equal(
+    ascii(frames[1]),
+    [
+      "..######............",
+      ".#......#...........",
+      "#........#..........",
+      "#....##..#..........",
+      "#........#..........",
+      "#....#####..........",
+      "#........#..........",
+      ".#......#...........",
+      "..##.....##.........",
+      "...#......###.......",
+      "..##........##......",
+      "..#..........##.....",
+      "..#...........###...",
+      "..#..#..........##..",
+      "..#..#..##..######..",
+      "...##.###.###.......",
+    ].join("\n"),
+    "no frame 2 (reference frame 2)",
+  )
+})
+
 test("evolution idle: symmetric sway (B=A+1, D=A-1) with no vertical movement", () => {
   for (const species of SWAY_SPECIES) {
     for (const stage of STAGES) {
+      if (isBrontosaurusStage3(species, stage)) continue
       const frames = SPRITES.evolution[species][stage]
       const [a, b, , d] = frames
       const tag = `${species}.${stage}`

@@ -6,7 +6,7 @@ export type SpriteState = PetSpriteKey
 export type EvolutionDisplay = {
   species: Species
   stage: BranchStage
-  action?: "sleep" | "angry"
+  action?: "sleep" | "angry" | "no"
 }
 
 export const PixelScreen = ({

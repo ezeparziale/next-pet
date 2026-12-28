@@ -12,7 +12,7 @@ export interface EvolutionDisplay {
   species: Species
   stage: BranchStage
   /** Art variant to overlay on the evolved body (default: idle). */
-  action?: "sleep" | "angry"
+  action?: "sleep" | "angry" | "no"
 }
 
 /**
@@ -82,6 +82,20 @@ export const getIdleSprite = (stage: EvolutionStage): PetSpriteKey =>
 export const getDirtySprite = (stage: EvolutionStage): PetSpriteKey =>
   stage === "baby_2" ? "baby_2_dirty" : "baby_dirty"
 
+type EvolutionNoFrames = Partial<
+  Record<Species, Partial<Record<BranchStage, number[][][]>>>
+>
+
+/**
+ * Dedicated "no" gesture frames for a species/stage pair, when available.
+ * Species/stages without reference art fall back to their idle animation.
+ */
+export const getEvolutionNoFrames = (
+  species: Species,
+  stage: BranchStage,
+): number[][][] | null =>
+  (SPRITES.evolutionNo as EvolutionNoFrames)[species]?.[stage] ?? null
+
 export interface SpriteResolution {
   /** Top-level sprite key to render (base or generic indicator). */
   sprite: PetSpriteKey
@@ -122,6 +136,12 @@ export const resolvePetSprite = (
         evolution: { species, stage, action: "angry" },
       }
     }
+    if (petState === "no") {
+      return {
+        sprite: petState,
+        evolution: { species, stage, action: "no" },
+      }
+    }
     if (isCosmeticState(petState)) {
       return { sprite: petState, evolution: { species, stage } }
     }
@@ -142,6 +162,12 @@ export const getSpriteFrames = (resolution: SpriteResolution): number[][][] => {
     }
     if (evolution.action === "angry") {
       return SPRITES.evolutionAngry[evolution.species][evolution.stage]
+    }
+    if (evolution.action === "no") {
+      return (
+        getEvolutionNoFrames(evolution.species, evolution.stage) ??
+        SPRITES.evolution[evolution.species][evolution.stage]
+      )
     }
     return SPRITES.evolution[evolution.species][evolution.stage]
   }

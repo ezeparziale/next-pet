@@ -5,7 +5,9 @@ import type { EvolutionStage, Species } from "./evolution.ts"
 import {
   COSMETIC_STATES,
   getDirtySprite,
+  getEvolutionNoFrames,
   getIdleSprite,
+  getSpriteFrames,
   isCosmeticState,
   isStatusIndicatorState,
   resolvePetSprite,
@@ -55,6 +57,7 @@ test("cosmetic actions in branch stages use the evolved body", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       for (const state of COSMETIC_STATES) {
+        if (state === "no") continue
         const { sprite, evolution } = resolvePetSprite(stage, species, state)
         assert.equal(sprite, state)
         assert.deepEqual(
@@ -62,6 +65,28 @@ test("cosmetic actions in branch stages use the evolved body", () => {
           { species, stage },
           `${species}.${stage} · ${state}`,
         )
+      }
+    }
+  }
+})
+
+test("no gesture in branch stages uses dedicated art when available, else idle", () => {
+  for (const species of SPECIES) {
+    for (const stage of BRANCH_STAGES) {
+      const resolution = resolvePetSprite(stage, species, "no")
+      assert.equal(resolution.sprite, "no")
+      assert.deepEqual(resolution.evolution, { species, stage, action: "no" })
+
+      const frames = getSpriteFrames(resolution)
+      const dedicated = getEvolutionNoFrames(species, stage)
+      if (species === "brontosaurus" && (stage === "stage_3" || stage === "stage_4")) {
+        assert.ok(dedicated, `brontosaurus.${stage} dedicated no frames`)
+        assert.deepEqual(frames, dedicated)
+        assert.equal(frames.length, 2)
+        assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+      } else {
+        assert.equal(dedicated, null, `${species}.${stage} has no dedicated art yet`)
+        assert.deepEqual(frames, SPRITES.evolution[species][stage])
       }
     }
   }
@@ -155,12 +180,7 @@ test("coverage matrix: every cell resolves to a renderable sprite", () => {
       for (const state of allStates) {
         const { sprite, evolution } = resolvePetSprite(stage, species, state)
         if (evolution) {
-          const frames =
-            evolution.action === "sleep"
-              ? SPRITES.evolutionSleep[evolution.species][evolution.stage]
-              : evolution.action === "angry"
-                ? SPRITES.evolutionAngry[evolution.species][evolution.stage]
-                : SPRITES.evolution[evolution.species][evolution.stage]
+          const frames = getSpriteFrames({ sprite, evolution })
           assert.ok(frames && frames.length > 0, `${species}.${stage}`)
         } else {
           const frames = SPRITES[sprite] as number[][][]
