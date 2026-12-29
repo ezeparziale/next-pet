@@ -6,16 +6,17 @@ import { SPRITES } from "./sprites.ts"
 const SPECIES = ["trex", "brontosaurus", "triceratops"] as const
 const STAGES = ["stage_1", "stage_2", "stage_3", "stage_4"] as const
 // Shared idle animation is a lateral sway (B=A+1, D=A-1), no vertical bob.
-// Brontosaurus stage 3 is the exception: it alternates two reference poses (A, B, A, B).
+// Brontosaurus stage 3 and stage 4 are the exceptions: they alternate two
+// reference poses (A, B, A, B).
 const SWAY_SPECIES = ["trex", "brontosaurus", "triceratops"] as const
-const isBrontosaurusStage3 = (
+const isBrontosaurusReferenceIdle = (
   species: (typeof SPECIES)[number],
   stage: (typeof STAGES)[number],
-) => species === "brontosaurus" && stage === "stage_3"
+) => species === "brontosaurus" && (stage === "stage_3" || stage === "stage_4")
 const expectedUnique = (
   species: (typeof SPECIES)[number],
   stage: (typeof STAGES)[number],
-) => (isBrontosaurusStage3(species, stage) ? 2 : 3)
+) => (isBrontosaurusReferenceIdle(species, stage) ? 2 : 3)
 
 test("evolution sprites: 4 frames of 16x20 with expected unique poses", () => {
   for (const species of SPECIES) {
@@ -194,6 +195,63 @@ test("brontosaurus stage_3 alternates its two reference frames (A, B, A, B)", ()
       "....#.........##....",
       "...#..#..#..##......",
       "....##.##.###.......",
+    ].join("\n"),
+    "frame2 (reference frame 2)",
+  )
+})
+
+test("brontosaurus stage_4 alternates its two reference frames (A, B, A, B)", () => {
+  const frames = SPRITES.evolution.brontosaurus.stage_4
+  assert.ok(sameFrame(frames[2], frames[0]), "frame3=frame1")
+  assert.ok(sameFrame(frames[3], frames[1]), "frame4=frame2")
+  assert.ok(!sameFrame(frames[0], frames[1]), "frame1 and frame2 differ")
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+
+  assert.equal(
+    ascii(frames[0]),
+    [
+      "..####..............",
+      ".#....#.............",
+      "#......#............",
+      "#.#.#..#............",
+      "#......#............",
+      "#......#............",
+      ".###...#............",
+      "...#...#............",
+      "...#....##..........",
+      "..#......###........",
+      ".##........##.......",
+      ".#..........##......",
+      ".#...........###....",
+      ".#..#..........##...",
+      ".#..#..##..######...",
+      "..##.###.###........",
+    ].join("\n"),
+    "frame1 (reference frame 1)",
+  )
+  assert.equal(
+    ascii(frames[1]),
+    [
+      "..####..............",
+      ".#....#.............",
+      "#......#............",
+      "#.#..#.#............",
+      "#......#............",
+      "#......#............",
+      ".###...#............",
+      "...#...#............",
+      "...#....##..........",
+      "..#......###...##...",
+      ".##........####.#...",
+      ".#..............#...",
+      ".#............##....",
+      ".#.#.........##.....",
+      ".#.#..##..####......",
+      "..#.###.###.........",
     ].join("\n"),
     "frame2 (reference frame 2)",
   )
@@ -386,7 +444,7 @@ test("brontosaurus stage_3 discipline alternates its two reference frames", () =
 test("evolution idle: symmetric sway (B=A+1, D=A-1) with no vertical movement", () => {
   for (const species of SWAY_SPECIES) {
     for (const stage of STAGES) {
-      if (isBrontosaurusStage3(species, stage)) continue
+      if (isBrontosaurusReferenceIdle(species, stage)) continue
       const frames = SPRITES.evolution[species][stage]
       const [a, b, , d] = frames
       const tag = `${species}.${stage}`
