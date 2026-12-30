@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { SPRITES } from "./sprites.ts"
+import { SPRITES } from "./sprites"
 
 const SPECIES = ["trex", "brontosaurus", "triceratops"] as const
 const STAGES = ["stage_1", "stage_2", "stage_3", "stage_4"] as const

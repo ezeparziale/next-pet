@@ -5,7 +5,7 @@ import {
   AC_SCREEN_HEIGHT,
   AC_SCREEN_WIDTH,
   composeAirConditionerScreen,
-} from "./ac-sprites.ts"
+} from "./ac-sprites"
 
 const assertScreen = (frame: number[][]) => {
   assert.equal(frame.length, AC_SCREEN_HEIGHT)

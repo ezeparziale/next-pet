@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import type { EvolutionStage, Species } from "./evolution.ts"
+import type { EvolutionStage, Species } from "./evolution"
 import {
   COSMETIC_STATES,
   getDirtySprite,
@@ -14,8 +14,8 @@ import {
   isStatusIndicatorState,
   resolvePetSprite,
   STATUS_INDICATOR_STATES,
-} from "./pet-sprites.ts"
-import { SPRITES } from "./sprites.ts"
+} from "./pet-sprites"
+import { SPRITES } from "./sprites"
 
 const SPECIES: Species[] = ["trex", "brontosaurus", "triceratops"]
 const BRANCH_STAGES = ["stage_1", "stage_2", "stage_3", "stage_4"] as const

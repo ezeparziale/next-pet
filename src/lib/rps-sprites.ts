@@ -1,4 +1,4 @@
-import type { RpsHand, RpsMove } from "./rps.ts"
+import type { RpsHand, RpsMove } from "./rps"
 
 const HAND_SIZE = 16
 

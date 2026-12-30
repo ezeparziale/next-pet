@@ -14,7 +14,7 @@ import {
   STUDY_GRADE_SPRITES,
   STUDY_GRADES,
   studyFaceFor,
-} from "./stats-sprites.ts"
+} from "./stats-sprites"
 
 const pixelCount = (frame: number[][]): number =>
   frame.flat().filter((pixel) => pixel === 1).length

@@ -7,7 +7,7 @@ import {
   RPS_HAND_SPRITES,
   RPS_SCREEN_HEIGHT,
   RPS_SCREEN_WIDTH,
-} from "./rps-sprites.ts"
+} from "./rps-sprites"
 import {
   getRandomRpsMove,
   getRpsOutcome,
@@ -20,7 +20,7 @@ import {
   RPS_REACTION_MS,
   RPS_STAT_EFFECTS,
   type RpsMove,
-} from "./rps.ts"
+} from "./rps"
 
 test("getRpsOutcome covers all 9 combinations with rock-paper-scissors logic", () => {
   const expected: Record<RpsMove, Record<RpsMove, "win" | "tie" | "lose">> = {

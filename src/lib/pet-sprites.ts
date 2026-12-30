@@ -3,8 +3,8 @@ import {
   type BranchStage,
   type EvolutionStage,
   type Species,
-} from "./evolution.ts"
-import { SPRITES } from "./sprites.ts"
+} from "./evolution"
+import { SPRITES } from "./sprites"
 
 export type PetSpriteKey = keyof typeof SPRITES
 

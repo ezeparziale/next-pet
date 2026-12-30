@@ -14,7 +14,7 @@ import {
   isBranchStage,
   isMaxAge,
   MAX_LIFESPAN_DAYS,
-} from "./evolution.ts"
+} from "./evolution"
 
 const daysAgo = (days: number) => {
   const date = new Date()
