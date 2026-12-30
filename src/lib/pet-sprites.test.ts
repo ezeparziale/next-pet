@@ -7,6 +7,7 @@ import {
   getDirtySprite,
   getEvolutionDisciplineFrames,
   getEvolutionNoFrames,
+  getEvolutionWaterFrames,
   getIdleSprite,
   getSpriteFrames,
   isCosmeticState,
@@ -58,7 +59,8 @@ test("cosmetic actions in branch stages use the evolved body", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       for (const state of COSMETIC_STATES) {
-        if (state === "no" || state === "discipline") continue
+        if (state === "no" || state === "discipline" || state === "drinking_water")
+          continue
         const { sprite, evolution } = resolvePetSprite(stage, species, state)
         assert.equal(sprite, state)
         assert.deepEqual(
@@ -111,6 +113,32 @@ test("discipline in branch stages uses dedicated art when available, else idle",
         assert.deepEqual(frames, dedicated)
         assert.equal(frames.length, 2)
         assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+      } else {
+        assert.equal(dedicated, null, `${species}.${stage} has no dedicated art yet`)
+        assert.deepEqual(frames, SPRITES.evolution[species][stage])
+      }
+    }
+  }
+})
+
+test("drinking water in branch stages uses dedicated art when available, else idle", () => {
+  for (const species of SPECIES) {
+    for (const stage of BRANCH_STAGES) {
+      const resolution = resolvePetSprite(stage, species, "drinking_water")
+      assert.equal(resolution.sprite, "drinking_water")
+      assert.deepEqual(resolution.evolution, {
+        species,
+        stage,
+        action: "water",
+      })
+
+      const frames = getSpriteFrames(resolution)
+      const dedicated = getEvolutionWaterFrames(species, stage)
+      if (species === "brontosaurus" && stage === "stage_4") {
+        assert.ok(dedicated, `brontosaurus.${stage} dedicated water frames`)
+        assert.deepEqual(frames, dedicated)
+        assert.equal(frames.length, 11)
+        assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 9)
       } else {
         assert.equal(dedicated, null, `${species}.${stage} has no dedicated art yet`)
         assert.deepEqual(frames, SPRITES.evolution[species][stage])

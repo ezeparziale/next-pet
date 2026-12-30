@@ -12,7 +12,7 @@ export interface EvolutionDisplay {
   species: Species
   stage: BranchStage
   /** Art variant to overlay on the evolved body (default: idle). */
-  action?: "sleep" | "angry" | "no" | "discipline"
+  action?: "sleep" | "angry" | "no" | "discipline" | "water"
 }
 
 /**
@@ -110,6 +110,20 @@ export const getEvolutionDisciplineFrames = (
 ): number[][][] | null =>
   (SPRITES.evolutionDiscipline as EvolutionDisciplineFrames)[species]?.[stage] ?? null
 
+type EvolutionWaterFrames = Partial<
+  Record<Species, Partial<Record<BranchStage, number[][][]>>>
+>
+
+/**
+ * Dedicated "drinking water" frames for a species/stage pair, when available.
+ * Species/stages without reference art fall back to their idle animation.
+ */
+export const getEvolutionWaterFrames = (
+  species: Species,
+  stage: BranchStage,
+): number[][][] | null =>
+  (SPRITES.evolutionWater as EvolutionWaterFrames)[species]?.[stage] ?? null
+
 export interface SpriteResolution {
   /** Top-level sprite key to render (base or generic indicator). */
   sprite: PetSpriteKey
@@ -162,6 +176,12 @@ export const resolvePetSprite = (
         evolution: { species, stage, action: "discipline" },
       }
     }
+    if (petState === "drinking_water") {
+      return {
+        sprite: petState,
+        evolution: { species, stage, action: "water" },
+      }
+    }
     if (isCosmeticState(petState)) {
       return { sprite: petState, evolution: { species, stage } }
     }
@@ -192,6 +212,12 @@ export const getSpriteFrames = (resolution: SpriteResolution): number[][][] => {
     if (evolution.action === "discipline") {
       return (
         getEvolutionDisciplineFrames(evolution.species, evolution.stage) ??
+        SPRITES.evolution[evolution.species][evolution.stage]
+      )
+    }
+    if (evolution.action === "water") {
+      return (
+        getEvolutionWaterFrames(evolution.species, evolution.stage) ??
         SPRITES.evolution[evolution.species][evolution.stage]
       )
     }
