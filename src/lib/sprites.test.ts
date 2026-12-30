@@ -515,6 +515,71 @@ test("brontosaurus stage_4 drinking water keeps generic glass and adds reference
   )
 })
 
+test("brontosaurus stage_3 drinking water reuses stage_4 drink and swaps finishing frames", () => {
+  const frames = SPRITES.evolutionWater.brontosaurus.stage_3
+  const stage4 = SPRITES.evolutionWater.brontosaurus.stage_4
+  assert.equal(frames.length, 11)
+  for (const frame of frames) {
+    assert.equal(frame.length, 16)
+    for (const row of frame) assert.equal(row.length, 20)
+  }
+  assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 9)
+  assert.deepEqual(frames.slice(0, 7), stage4.slice(0, 7))
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+
+  assert.deepEqual(frames[7], frames[9])
+  assert.deepEqual(frames[8], frames[10])
+  assert.notDeepEqual(frames[7], frames[8])
+  assert.equal(
+    ascii(frames[7]),
+    [
+      "....................",
+      "....................",
+      "....................",
+      ".....######.........",
+      "....#......#........",
+      "...#........#.......",
+      "...#..#..#..#.......",
+      "...#........#.......",
+      "...#..####..#.#.....",
+      "...#........#.......",
+      "....##.....#........",
+      ".....#......###.....",
+      "....#.........###...",
+      "....#...........#...",
+      "....#..#..#..####...",
+      ".....##.##.###......",
+    ].join("\n"),
+    "finishing frame 1 (closed mouth)",
+  )
+  assert.equal(
+    ascii(frames[8]),
+    [
+      "....................",
+      "....................",
+      ".....######.........",
+      "....#......#........",
+      "...#..#..#..#.......",
+      "...#........#.#.....",
+      "...#.######.#...#...",
+      "...#.######.#.......",
+      "...#.######.#....#..",
+      "...#........#.......",
+      "....#......#..###...",
+      ".....#......###.#...",
+      "....#...........#...",
+      "....#.........##....",
+      "....#..#..#..##.....",
+      ".....##.##.###......",
+    ].join("\n"),
+    "finishing frame 2 (open mouth)",
+  )
+})
+
 test("evolution idle: symmetric sway (B=A+1, D=A-1) with no vertical movement", () => {
   for (const species of SWAY_SPECIES) {
     for (const stage of STAGES) {

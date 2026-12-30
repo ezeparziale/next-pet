@@ -134,7 +134,7 @@ test("drinking water in branch stages uses dedicated art when available, else id
 
       const frames = getSpriteFrames(resolution)
       const dedicated = getEvolutionWaterFrames(species, stage)
-      if (species === "brontosaurus" && stage === "stage_4") {
+      if (species === "brontosaurus" && (stage === "stage_3" || stage === "stage_4")) {
         assert.ok(dedicated, `brontosaurus.${stage} dedicated water frames`)
         assert.deepEqual(frames, dedicated)
         assert.equal(frames.length, 11)
