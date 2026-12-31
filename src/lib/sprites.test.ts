@@ -651,6 +651,72 @@ test("brontosaurus stage_3 studying alternates its two reference frames", () => 
   )
 })
 
+test("brontosaurus stage_3 and stage_4 sleeping share the two reference frames", () => {
+  const stage3 = SPRITES.evolutionSleep.brontosaurus.stage_3
+  const stage4 = SPRITES.evolutionSleep.brontosaurus.stage_4
+  assert.deepEqual(stage4, stage3)
+  assert.equal(stage3.length, 2)
+  for (const frame of stage3) {
+    assert.equal(frame.length, 16)
+    for (const row of frame) assert.equal(row.length, 20)
+    assert.equal(
+      frame.findLastIndex((row) => row.includes(1)),
+      15,
+    )
+  }
+  assert.equal(new Set(stage3.map((frame) => JSON.stringify(frame))).size, 2)
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+
+  assert.equal(
+    ascii(stage3[0]),
+    [
+      ".................###",
+      "...................#",
+      "..................#.",
+      ".................#..",
+      ".................###",
+      "...............#....",
+      "...#######...#......",
+      "..#.......#.........",
+      ".#.........#........",
+      ".#.........###......",
+      ".#.##...##.#..#.....",
+      ".#.........#...#....",
+      ".#....#....#....##..",
+      ".#....#....#.....#..",
+      "..#.......##.....##.",
+      "...################.",
+    ].join("\n"),
+    "sleep frame 1 (reference frame 1)",
+  )
+  assert.equal(
+    ascii(stage3[1]),
+    [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "..............###...",
+      "................#...",
+      "...#######.....#....",
+      "..#.......#...#.....",
+      ".#.........#..###...",
+      ".#.........#........",
+      ".#.........###......",
+      ".#.##...##.#.##.....",
+      ".#.........#..##....",
+      ".#....#....#....##..",
+      "..#.......##.....##.",
+      "...################.",
+    ].join("\n"),
+    "sleep frame 2 (reference frame 2)",
+  )
+})
+
 test("evolution idle: symmetric sway (B=A+1, D=A-1) with no vertical movement", () => {
   for (const species of SWAY_SPECIES) {
     for (const stage of STAGES) {
