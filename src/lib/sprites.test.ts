@@ -441,6 +441,13 @@ test("brontosaurus stage_3 discipline alternates its two reference frames", () =
   )
 })
 
+test("brontosaurus stage_4 discipline reuses stage_3 reference frames", () => {
+  assert.deepEqual(
+    SPRITES.evolutionDiscipline.brontosaurus.stage_4,
+    SPRITES.evolutionDiscipline.brontosaurus.stage_3,
+  )
+})
+
 test("brontosaurus stage_4 drinking water keeps generic glass and adds reference dino", () => {
   const frames = SPRITES.evolutionWater.brontosaurus.stage_4
   assert.equal(frames.length, 11)

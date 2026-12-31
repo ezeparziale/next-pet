@@ -114,7 +114,7 @@ test("discipline in branch stages uses dedicated art when available, else idle",
 
       const frames = getSpriteFrames(resolution)
       const dedicated = getEvolutionDisciplineFrames(species, stage)
-      if (species === "brontosaurus" && stage === "stage_3") {
+      if (species === "brontosaurus" && (stage === "stage_3" || stage === "stage_4")) {
         assert.ok(dedicated, `brontosaurus.${stage} dedicated discipline frames`)
         assert.deepEqual(frames, dedicated)
         assert.equal(frames.length, 2)
