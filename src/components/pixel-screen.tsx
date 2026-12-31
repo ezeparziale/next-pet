@@ -6,7 +6,7 @@ export type SpriteState = PetSpriteKey
 export type EvolutionDisplay = {
   species: Species
   stage: BranchStage
-  action?: "sleep" | "angry" | "no" | "discipline" | "water" | "study"
+  action?: "sleep" | "angry" | "no" | "discipline" | "water" | "study" | "dirty"
 }
 
 export const PixelScreen = ({
@@ -32,7 +32,10 @@ export const PixelScreen = ({
     }
   }
 
-  const frames = getSpriteFrames({ sprite: state, evolution: evolution ?? null })
+  const frames = getSpriteFrames(
+    { sprite: state, evolution: evolution ?? null },
+    { isLightOn },
+  )
   const currentSprite = pixels ?? frames[frame % frames.length] ?? []
 
   return (

@@ -5,8 +5,10 @@ import type { EvolutionStage, Species } from "./evolution"
 import {
   COSMETIC_STATES,
   getDirtySprite,
+  getEvolutionDirtyFrames,
   getEvolutionDisciplineFrames,
   getEvolutionNoFrames,
+  getEvolutionSleepLightOffFrames,
   getEvolutionStudyFrames,
   getEvolutionWaterFrames,
   getIdleSprite,
@@ -179,6 +181,32 @@ test("studying in branch stages uses dedicated art when available, else idle", (
   }
 })
 
+test("dirty in branch stages uses dedicated art when available, else idle", () => {
+  for (const species of SPECIES) {
+    for (const stage of BRANCH_STAGES) {
+      const resolution = resolvePetSprite(stage, species, "baby_dirty")
+      assert.equal(resolution.sprite, "baby_dirty")
+      assert.deepEqual(resolution.evolution, {
+        species,
+        stage,
+        action: "dirty",
+      })
+
+      const frames = getSpriteFrames(resolution)
+      const dedicated = getEvolutionDirtyFrames(species, stage)
+      if (species === "brontosaurus" && (stage === "stage_3" || stage === "stage_4")) {
+        assert.ok(dedicated, `brontosaurus.${stage} dedicated dirty frames`)
+        assert.deepEqual(frames, dedicated)
+        assert.equal(frames.length, 2)
+        assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+      } else {
+        assert.equal(dedicated, null, `${species}.${stage} has no dedicated art yet`)
+        assert.deepEqual(frames, SPRITES.evolution[species][stage])
+      }
+    }
+  }
+})
+
 test("angry in branch stages uses a species×stage angry variant", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
@@ -209,7 +237,13 @@ test("status indicator states in branch stages keep the generic sprite", () => {
   for (const species of SPECIES) {
     for (const stage of BRANCH_STAGES) {
       for (const state of STATUS_INDICATOR_STATES) {
-        if (state === "sleeping" || state === "angry") continue
+        if (
+          state === "sleeping" ||
+          state === "angry" ||
+          state === "baby_dirty" ||
+          state === "baby_2_dirty"
+        )
+          continue
         const { sprite, evolution } = resolvePetSprite(stage, species, state)
         assert.equal(sprite, state)
         assert.equal(evolution, null, `${species}.${stage} · ${state}`)
@@ -226,6 +260,45 @@ test("sleeping in branch stages uses a species×stage sleeping variant", () => {
       assert.deepEqual(evolution, { species, stage, action: "sleep" })
       const frames = SPRITES.evolutionSleep[species][stage]
       assert.ok(frames && frames.length === 2, `${species}.${stage}`)
+    }
+  }
+})
+
+test("brontosaurus stage_3 and stage_4 sleeping light off uses dedicated light-off frames only when light is off", () => {
+  for (const stage of ["stage_3", "stage_4"] as const) {
+    const evolution = {
+      species: "brontosaurus" as const,
+      stage,
+      action: "sleep" as const,
+    }
+    const resolution = { sprite: "sleeping" as const, evolution }
+    const lightOff = getEvolutionSleepLightOffFrames("brontosaurus", stage)
+    assert.ok(lightOff, stage)
+    assert.equal(lightOff.length, 2, stage)
+    assert.deepEqual(getSpriteFrames(resolution, { isLightOn: false }), lightOff)
+    assert.deepEqual(
+      getSpriteFrames(resolution, { isLightOn: true }),
+      SPRITES.evolutionSleep.brontosaurus[stage],
+    )
+    assert.deepEqual(
+      getSpriteFrames(resolution),
+      SPRITES.evolutionSleep.brontosaurus[stage],
+    )
+  }
+
+  for (const species of SPECIES) {
+    for (const stage of BRANCH_STAGES) {
+      if (species === "brontosaurus" && (stage === "stage_3" || stage === "stage_4"))
+        continue
+      assert.equal(getEvolutionSleepLightOffFrames(species, stage), null)
+      const resolution = {
+        sprite: "sleeping" as const,
+        evolution: { species, stage, action: "sleep" as const },
+      }
+      assert.deepEqual(
+        getSpriteFrames(resolution, { isLightOn: false }),
+        SPRITES.evolutionSleep[species][stage],
+      )
     }
   }
 })

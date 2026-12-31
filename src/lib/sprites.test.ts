@@ -717,6 +717,151 @@ test("brontosaurus stage_3 and stage_4 sleeping share the two reference frames",
   )
 })
 
+test("brontosaurus stage_3 and stage_4 sleeping light-off keeps Z, eyes and mouth in both frames", () => {
+  const stage3 = SPRITES.evolutionSleepLightOff.brontosaurus.stage_3
+  const stage4 = SPRITES.evolutionSleepLightOff.brontosaurus.stage_4
+  assert.deepEqual(stage4, stage3)
+  assert.equal(stage3.length, 2)
+  assert.equal(new Set(stage3.map((frame) => JSON.stringify(frame))).size, 2)
+  for (const frame of stage3) {
+    assert.equal(frame.length, 16)
+    for (const row of frame) assert.equal(row.length, 20)
+  }
+
+  const ascii = (f: number[][]): string =>
+    f.map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join("")).join("\n")
+
+  assert.equal(
+    ascii(stage3[0]),
+    [
+      ".................###",
+      "...................#",
+      "..................#.",
+      ".................#..",
+      ".................###",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "...##...##..........",
+      "....................",
+      "......#.............",
+      "......#.............",
+      "....................",
+      "....................",
+    ].join("\n"),
+    "sleep light off frame 1",
+  )
+  assert.equal(
+    ascii(stage3[1]),
+    [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "..............###...",
+      "................#...",
+      "...............#....",
+      "..............#.....",
+      "..............###...",
+      "....................",
+      "....................",
+      "...##...##..........",
+      "....................",
+      "......#.............",
+      "....................",
+      "....................",
+    ].join("\n"),
+    "sleep light off frame 2",
+  )
+})
+
+test("brontosaurus stage_3 dirty matches the two reference photos", () => {
+  const frames = SPRITES.evolutionDirty.brontosaurus.stage_3
+  assert.equal(frames.length, 2)
+  assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+  for (const frame of frames) {
+    assert.equal(frame.length, 16)
+    for (const row of frame) assert.equal(row.length, 20)
+  }
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+
+  assert.ok(
+    sameFrame(frames[0], SPRITES.evolution.brontosaurus.stage_3[0]),
+    "dirty frame 1 is the clean idle pose",
+  )
+  assert.equal(
+    ascii(frames[1]),
+    [
+      "....................",
+      "....................",
+      "....................",
+      ".....#####..........",
+      "....#######.........",
+      "...#########........",
+      "...#########........",
+      "...##.##.####.......",
+      "...##########.......",
+      "....##########......",
+      ".....#......##......",
+      "....#........####...",
+      "....#...........#...",
+      "....#.........##....",
+      "...#..#..#..##......",
+      "....##.##.###.......",
+    ].join("\n"),
+    "dirty frame 2 covers the face with dirt leaving eye holes",
+  )
+})
+
+test("brontosaurus stage_4 dirty reuses idle poses with dirt only on frame 2", () => {
+  const frames = SPRITES.evolutionDirty.brontosaurus.stage_4
+  assert.equal(frames.length, 2)
+  assert.equal(new Set(frames.map((frame) => JSON.stringify(frame))).size, 2)
+  for (const frame of frames) {
+    assert.equal(frame.length, 16)
+    for (const row of frame) assert.equal(row.length, 20)
+  }
+
+  const idle = SPRITES.evolution.brontosaurus.stage_4
+  assert.ok(sameFrame(frames[0], idle[0]), "dirty frame 1 is the clean idle pose")
+  for (let row = 8; row < 16; row += 1) {
+    assert.deepEqual(frames[1][row], idle[1][row], `body row ${row} unchanged`)
+  }
+
+  const ascii = (frame: number[][]): string =>
+    frame
+      .map((row) => row.map((pixel) => (pixel === 1 ? "#" : ".")).join(""))
+      .join("\n")
+  assert.equal(
+    ascii(frames[1]),
+    [
+      "..####..............",
+      ".######.............",
+      "########............",
+      "##.##.##............",
+      "########............",
+      "########............",
+      ".#######............",
+      "...#####............",
+      "...#....##..........",
+      "..#......###...##...",
+      ".##........####.#...",
+      ".#..............#...",
+      ".#............##....",
+      ".#.#.........##.....",
+      ".#.#..##..####......",
+      "..#.###.###.........",
+    ].join("\n"),
+    "dirty frame 2 covers the head with dirt leaving eye holes",
+  )
+})
+
 test("evolution idle: symmetric sway (B=A+1, D=A-1) with no vertical movement", () => {
   for (const species of SWAY_SPECIES) {
     for (const stage of STAGES) {

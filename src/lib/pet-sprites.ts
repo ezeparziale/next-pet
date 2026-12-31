@@ -12,7 +12,7 @@ export interface EvolutionDisplay {
   species: Species
   stage: BranchStage
   /** Art variant to overlay on the evolved body (default: idle). */
-  action?: "sleep" | "angry" | "no" | "discipline" | "water" | "study"
+  action?: "sleep" | "angry" | "no" | "discipline" | "water" | "study" | "dirty"
 }
 
 /**
@@ -138,6 +138,37 @@ export const getEvolutionStudyFrames = (
 ): number[][][] | null =>
   (SPRITES.evolutionStudy as EvolutionStudyFrames)[species]?.[stage] ?? null
 
+type EvolutionSleepLightOffFrames = Partial<
+  Record<Species, Partial<Record<BranchStage, number[][][]>>>
+>
+
+/**
+ * Dedicated sleeping frames shown while the screen light is off. With the
+ * light off, only these pixels remain visible (e.g. Brontosaurus stage 3/4
+ * keeps the Z and closed eyes/mouth on a dark screen). Species/stages without
+ * dedicated art keep the regular inverted sleeping frames.
+ */
+export const getEvolutionSleepLightOffFrames = (
+  species: Species,
+  stage: BranchStage,
+): number[][][] | null =>
+  (SPRITES.evolutionSleepLightOff as EvolutionSleepLightOffFrames)[species]?.[stage] ??
+  null
+
+type EvolutionDirtyFrames = Partial<
+  Record<Species, Partial<Record<BranchStage, number[][][]>>>
+>
+
+/**
+ * Dedicated dirty-state frames for a species/stage pair, when available.
+ * Species/stages without reference art fall back to their idle animation.
+ */
+export const getEvolutionDirtyFrames = (
+  species: Species,
+  stage: BranchStage,
+): number[][][] | null =>
+  (SPRITES.evolutionDirty as EvolutionDirtyFrames)[species]?.[stage] ?? null
+
 export interface SpriteResolution {
   /** Top-level sprite key to render (base or generic indicator). */
   sprite: PetSpriteKey
@@ -202,6 +233,12 @@ export const resolvePetSprite = (
         evolution: { species, stage, action: "study" },
       }
     }
+    if (petState === "baby_dirty" || petState === "baby_2_dirty") {
+      return {
+        sprite: petState,
+        evolution: { species, stage, action: "dirty" },
+      }
+    }
     if (isCosmeticState(petState)) {
       return { sprite: petState, evolution: { species, stage } }
     }
@@ -214,10 +251,19 @@ export const resolvePetSprite = (
  * Returns the pixel frames corresponding to a sprite resolution
  * (base/indicator state or evolved body with its action).
  */
-export const getSpriteFrames = (resolution: SpriteResolution): number[][][] => {
+export const getSpriteFrames = (
+  resolution: SpriteResolution,
+  options?: { isLightOn?: boolean },
+): number[][][] => {
   const { sprite, evolution } = resolution
   if (evolution) {
     if (evolution.action === "sleep") {
+      if (options?.isLightOn === false) {
+        return (
+          getEvolutionSleepLightOffFrames(evolution.species, evolution.stage) ??
+          SPRITES.evolutionSleep[evolution.species][evolution.stage]
+        )
+      }
       return SPRITES.evolutionSleep[evolution.species][evolution.stage]
     }
     if (evolution.action === "angry") {
@@ -244,6 +290,12 @@ export const getSpriteFrames = (resolution: SpriteResolution): number[][][] => {
     if (evolution.action === "study") {
       return (
         getEvolutionStudyFrames(evolution.species, evolution.stage) ??
+        SPRITES.evolution[evolution.species][evolution.stage]
+      )
+    }
+    if (evolution.action === "dirty") {
+      return (
+        getEvolutionDirtyFrames(evolution.species, evolution.stage) ??
         SPRITES.evolution[evolution.species][evolution.stage]
       )
     }
